@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuleHunter AI — Main Flow, Data Flow & System Architecture</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+      padding: 32px;
+      line-height: 1.5;
+    }
+    h1 {
+      color: #f26522;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      color: #475569;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 32px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 {
+      margin-top: 0;
+      color: #0f172a;
+      border-left: 4px solid #f26522;
+      padding-left: 12px;
+    }
+    .card p {
+      color: #475569;
+      margin-top: 4px;
+      margin-bottom: 18px;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      padding: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>MuleHunter AI — Bộ 3 Sơ đồ Cốt lõi (Team TCQL)</h1>
+  <p class="subtitle">1. Main Flow (Luồng xử lý chính) • 2. Data Flow (Luồng dữ liệu Train & Detect) • 3. System Architecture (Kiến trúc tổng thể)</p>
+
+  <!-- 1. MAIN FLOW -->
+  <div class="card">
+    <h2>1. Main Flow — Luồng Xử lý Giao dịch Thời gian thực (End-to-End SLA &lt; 500ms)</h2>
+    <p>Mô tả toàn bộ vòng đời 1 lệnh chuyển tiền từ lúc khách hàng bấm gửi đến khi hệ thống chấm điểm rủi ro, ra quyết định ALLOW / BLOCK &amp; HOLD và cập nhật lại đồ thị.</p>
+    <div class="mermaid">
+flowchart TD
+    A["1. Khách hàng bấm Chuyển tiền<br/>(App Ngân hàng / VietQR)"] --> B["2. Backend Ngân hàng / NAPAS247<br/>Băm Salted SHA-256 (source, target)<br/>Gọi API POST /v1/screen"]
+    B --> C["3. Kiểm tra Idempotency<br/>(Mã giao dịch đã được chấm điểm chưa?)"]
+    C -- "Đã tồn tại" --> C1["Trả kết quả cũ ngay lập tức"]
+    C -- "Giao dịch mới" --> D["4. TIER 1 — FAST PATH (&lt; 50ms)<br/>Memgraph truy vấn 2-Hop (Cửa sổ 1 giờ, LIMIT 32)<br/>Kiểm tra 4 luật: Fan-out, Fan-in, Cycle, Pass-through"]
+
+    D -- "Không dính luật nào<br/>(~90% giao dịch sạch)" --> E1["ALLOW (Cho phép tức thì &lt; 30ms)<br/>Ghi cạnh :TRANSFER vào Memgraph"]
+    D -- "Dính ít nhất 1 luật<br/>(~10% giao dịch nghi vấn)" --> F["5. TIER 2 — DEEP GNN PATH (&lt; 300ms)<br/>Trích xuất 2-Hop Ego-Graph (32x4, 32x32, 5)<br/>Chạy GraphSAGE trên ONNX Runtime<br/>Trả về Mule Risk Score (0.0 -> 1.0)"]
+
+    F --> G{"Đánh giá Mule Risk Score"}
+    G -- "Score &lt; 0.85<br/>(An toàn / Rủi ro thấp)" --> E1
+    G -- "Score &gt;= 0.85<br/>(Nghi vấn Tài khoản rác / Rửa tiền)" --> E3["AUTOMATED CIRCUIT BREAKER<br/>Tạm giữ tiền 15 phút (BLOCK_AND_HOLD)<br/>Đẩy cảnh báo XAI lên Cytoscape, SIMO &amp; A05"]
+
+    style E1 fill:#dcfce7,stroke:#16a34a,color:#14532d
+    style E3 fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    style D fill:#ffedd5,stroke:#f26522,color:#7c2d12
+    style F fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    </div>
+  </div>
+
+  <!-- 2. DATA FLOW -->
+  <div class="card">
+    <h2>2. Data Flow — Luồng Dữ liệu (Tách rõ Pha Train Offline &amp; Pha Detect Online)</h2>
+    <p>Cho thấy rõ dữ liệu thô đi qua bước băm ẩn danh, dựng đồ thị, trích xuất 3 Tensor (32x4, 32x32, 5) và cách model.onnx nối giữa 2 pha.</p>
+    <div class="mermaid">
+flowchart LR
+    subgraph OFFLINE["PHA 1: OFFLINE TRAINING PIPELINE (Chạy định kỳ)"]
+        direction TB
+        D1[("Dữ liệu Lịch sử có nhãn<br/>IBM AML CSV<br/>(ts, source, target, amount, currency, label)")] --> D2["Chia theo thời gian<br/>Train 70% | Val 15% | Test 15%<br/>(Chống Data Leakage)"]
+        D2 --> D3["Python History (RAM)<br/>Dựng đồ thị Account-Transfer<br/>(WINDOW=3600s, LIMIT=32)"]
+        D3 --> D4["Trích xuất 3 Tensor<br/>X: (32x4) Node Features<br/>A: (32x32) Adjacency Matrix<br/>C: (5) Candidate Features"]
+        D4 --> D5["Train 2-Layer GraphSAGE<br/>+ Platt Scaling Calibration"]
+        D5 --> D6[("Xuất Model đóng băng<br/>model.onnx")]
+    end
+
+    subgraph ONLINE["PHA 2: ONLINE REAL-TIME DETECTION PIPELINE (Chạy 24/7)"]
+        direction TB
+        O1["JSON Request từ Ngân hàng<br/>{tx_id, sha256_src, sha256_dst,<br/>amount, currency, ts}"] --> O2["FastAPI Screening Service<br/>(POST /v1/screen)"]
+        O2 <--> O3[("Memgraph In-Memory DB<br/>Node: :Account {id}<br/>Edge: :TRANSFER {amount, ts}<br/>Query 2-Hop, 1h, LIMIT 32")]
+        O2 --> O4["encode() — Cùng hàm với Train<br/>Tạo đúng 3 Tensor:<br/>X (32x4), A (32x32), C (5)"]
+        O4 --> O5["ONNX Runtime Inference<br/>Tính Mule Risk Score (0.0 -> 1.0)"]
+        O5 --> O6["Policy Engine &amp; Decision Store<br/>Trả JSON Decision + Subgraph XAI<br/>Nếu ALLOW -> MERGE vào Memgraph"]
+    end
+
+    D6 -. "Nạp trọng số đã đóng băng<br/>(Zero-downtime update)" .-> O5
+
+    style OFFLINE fill:#f8fafc,stroke:#64748b,stroke-dasharray: 5 5
+    style ONLINE fill:#fff7ed,stroke:#f26522
+    style D6 fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    style O3 fill:#ffedd5,stroke:#f26522,color:#7c2d12
+    </div>
+  </div>
+
+  <!-- 3. SYSTEM ARCHITECTURE -->
+  <div class="card">
+    <h2>3. System Architecture — Kiến trúc Tổng thể Hệ thống MuleHunter AI ("SIMO 2.0")</h2>
+    <p>Phân tầng rõ từ hệ sinh thái Ngân hàng/NAPAS, tầng Streaming/API, lõi Memgraph + GNN ONNX, tới tầng Dashboard Điều tra, SIMO/VNeID và Federated Learning.</p>
+    <div class="mermaid">
+flowchart TB
+    subgraph L1["TẦNG 1: HỆ SINH THÁI NGÂN HÀNG &amp; CHUYỂN MẠCH (OPEN API TT 64)"]
+        B1["46 Ngân hàng Thương mại<br/>&amp; 50+ Ví điện tử"]
+        B2["Cổng Chuyển mạch Quốc gia<br/>NAPAS247 / VietQR"]
+        B3["Salted SHA-256 Anonymizer<br/>(Tuân thủ Nghị định 13/2023)"]
+        B1 --> B2 --> B3
+    end
+
+    subgraph L2["TẦNG 2: INGESTION &amp; API GATEWAY"]
+        K1["Apache Kafka<br/>(Event Stream / Replay Queue)"]
+        API["FastAPI Screening Service<br/>(REST API + Transaction Lock)"]
+        B3 --> API
+        B3 --> K1
+        K1 --> API
+    end
+
+    subgraph L3["TẦNG 3: LÕI TRÍ TUỆ ĐỒ THỊ MULEHUNTER AI (SLA &lt; 500ms)"]
+        subgraph T1["Tier 1: Fast Path (&lt; 50ms)"]
+            MG[("Memgraph (C++ In-Memory)<br/>Sliding Window Graph<br/>4 Luật: Fan-out, Fan-in,<br/>Cycle, Pass-through")]
+        end
+        subgraph T2["Tier 2: Deep GNN Path (&lt; 300ms)"]
+            FE["Feature Encoder<br/>(2-Hop Ego-Graph<br/>32x4, 32x32, 5)"]
+            ONNX["ONNX Runtime Engine<br/>(GraphSAGE / CARE-GNN<br/>Calibrated Score)"]
+            FE --> ONNX
+        end
+        POL["3-Tier Policy Engine<br/>&lt;0.60 ALLOW | 0.60-0.85 STEP-UP | &gt;0.85 HOLD"]
+        API <--> MG
+        MG -- "Flagged (~10%)" --> FE
+        MG -- "Clean (~90%)" --> POL
+        ONNX --> POL
+    end
+
+    subgraph L4["TẦNG 4: CAN THIỆP, ĐIỀU TRA &amp; HỌC LIÊN KẾT"]
+        VNEID["Đề án 06 (C06 / VNeID)<br/>&amp; QĐ 2345 Liveness API"]
+        SIMO["Hệ thống SBV SIMO<br/>&amp; Cục A05 (Bộ Công an)"]
+        UI["Cytoscape.js XAI Dashboard<br/>(Trực quan hóa đồ thị &amp; Replay)"]
+        FL["Federated Learning Server (Flower)<br/>Đồng bộ trọng số FedAvg (Không lộ PII)"]
+    end
+
+    POL -- "Step-Up Challenge" --> VNEID
+    POL -- "15-Min Hold + Alert" --> SIMO
+    POL -- "Subgraph Snapshot" --> UI
+    B1 -. "Encrypted Gradients (FedAvg)" .-> FL
+    FL -. "Cập nhật model.onnx" .-> ONNX
+
+    style L1 fill:#f1f5f9,stroke:#475569
+    style L2 fill:#eff6ff,stroke:#3b82f6
+    style L3 fill:#fff7ed,stroke:#f26522
+    style L4 fill:#f0fdf4,stroke:#16a34a
+    </div>
+  </div>
+
+  <!-- 4. SEQUENCE DIAGRAM -->
+  <div class="card">
+    <h2>4. Sequence Diagram — Trình tự Tương tác Giữa các Thành phần Thời gian thực (SLA &lt; 500ms)</h2>
+    <p>Thể hiện rõ thứ tự gọi API, truy vấn Memgraph, suy luận ONNX Runtime và đồng bộ cảnh báo SIMO / Dashboard theo trục thời gian.</p>
+    <div class="mermaid">
+sequenceDiagram
+    autonumber
+    actor User as Khách hàng (App Ngân hàng)
+    participant Bank as Backend Ngân hàng / NAPAS247
+    participant API as FastAPI Screening Service
+    participant MG as Memgraph (In-Memory Graph)
+    participant AI as ONNX Runtime (GraphSAGE)
+    participant Ops as Dashboard XAI / SIMO &amp; A05
+
+    User->>Bank: Bấm Chuyển tiền (source, target, amount)
+    Bank->>Bank: Băm Salted SHA-256 (source, target)
+    Bank->>API: POST /v1/screen {tx_id, sha256_src, sha256_dst, amount, ts}
+
+    API->>MG: 1. Kiểm tra Idempotency: MATCH (d:Decision {id: tx_id})
+    alt Đã tồn tại tx_id (Retry / Duplicate)
+        MG-->>API: Trả bản ghi Decision cũ
+        API-->>Bank: 200 OK (Trả quyết định cũ, không ghi trùng)
+        Bank-->>User: Hiển thị kết quả giao dịch
+    else Giao dịch mới (Chưa xử lý)
+        MG-->>API: Chưa tồn tại
+
+        Note over API,MG: TIER 1 — FAST PATH (&lt; 50ms)
+        API->>MG: Query lân cận (WINDOW=3600s, LIMIT=32) &amp; Check 4 luật (Fan-out, Fan-in, Cycle, Pass-through)
+        MG-->>API: Trả kết quả luật (hits)
+
+        alt Không dính luật nào (~90% giao dịch sạch)
+            API->>MG: MERGE (s:Account)-[:TRANSFER]-&gt;(t:Account) &amp; Lưu Decision ALLOW
+            MG-->>API: Commit OK
+            API-->>Bank: 200 OK {decision: "ALLOW", path: "fast", latency &lt; 30ms}
+            Bank-->>User: Chuyển tiền thành công tức thì
+        else Dính ít nhất 1 luật (~10% giao dịch nghi vấn)
+            Note over API,AI: TIER 2 — DEEP GNN PATH (&lt; 300ms)
+            API->>MG: Query 2-Hop Ego-Graph quanh (source, target) [max 32 nodes]
+            MG-->>API: Trả danh sách 32 nodes &amp; các cạnh trong 1 giờ qua
+            API->>API: encode() tạo 3 Tensor: X(32x4), A(32x32), C(5)
+            API->>AI: Chạy suy luận model.onnx (GraphSAGE + Calibration)
+            AI-->>API: Trả Mule Risk Score (0.00 -&gt; 1.00)
+
+            alt Score &lt; 0.85 (An toàn / Rủi ro thấp)
+                API->>MG: MERGE :TRANSFER &amp; Lưu Decision ALLOW
+                MG-->>API: Commit OK
+                API-->>Bank: 200 OK {decision: "ALLOW", score}
+                Bank-->>User: Chuyển tiền thành công
+            else Score &gt;= 0.85 (Ổ nhóm Tài khoản rác / Rửa tiền)
+                API->>MG: Lưu Decision BLOCK_AND_HOLD (Hạn 15 phút) — KHÔNG ghi SETTLED
+                MG-->>API: Commit OK
+                API-->>Ops: Đẩy Cảnh báo + Subgraph XAI (Cytoscape / SIMO / A05)
+                API-->>Bank: 200 OK {decision: "BLOCK_AND_HOLD", hold_minutes: 15, score}
+                Bank-->>User: Tạm giữ giao dịch 15 phút để bảo vệ tài sản
+            end
+        end
+    end
+    </div>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: "default",
+      securityLevel: "loose",
+      flowchart: { curve: "basis", htmlLabels: true }
+    });
+  </script>
+</body>
+</html>

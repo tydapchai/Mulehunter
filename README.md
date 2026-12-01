@@ -1,4 +1,58 @@
-# MuleHunter AI
+# MuleHunter AI — Real-Time Interbank Graph Intelligence Engine
+**RMIT Hack-A-Venture 2026 | Team `TCQL`**
+
+> **Teammate Catch-Up Summary:** This repo contains both the **Full-Scale Kaggle GPU AI Engine (5.07M continuous transactions, `stride=1`)** and the **Local FastAPI + Memgraph + Kafka MVP**. Start with the **Latest AI Breakthroughs** section below to catch up on all model upgrades, benchmark records, and next steps.
+
+---
+
+## Latest AI Engine & Benchmark Results (5.07M Continuous Transactions, `stride=1`)
+
+We upgraded from the initial `stride=40` local prototype (`PR-AUC = 0.00336`) to a **2-Tier Graph Intelligence Architecture** trained on the full chronological **IBM AML `HI-Small_Trans.csv`** (`5,078,345` transactions; `Train 70% / Val 15% / Test 15%`; Test = `762,103` transactions / `1,561` laundering cases; **0% future leakage**):
+
+1. **Tier 1 — Real-Time Engine (`MuleHunter_AI_A_Realtime_v5.ipynb`):** 100% strictly causal (`<10ms` inference, zero future lookahead), **54 features** (15-currency **USD Normalization** + Welford $O(1)$ **`Var(Timestamp)`** from IBM ICAIF 2024 + `1h` Rolling + `Inherited Relay` + `Same-Amount`), 3-Model GPU Ensemble (`XGBoost + CatBoost + GraphSAGE 2-Hop`) + Causal Watchlist 2-Pass + Val Permutation Importance.
+2. **Tier 2 — Batch EOD Forensics (`MuleHunter_AI_B_Batch_EOD.ipynb`):** Within-day reverse-scan (**60 features**, 0% cross-day leakage) + **Graph-Guided 2-Pass Adaptive Thresholding** (1-hop expansion around flagged accounts within day $D$) + Val Permutation Importance.
+
+### Benchmark Progression (Test Set: `762,103` rows / `1,561` actual laundering)
+
+| Model & Mode | Architecture / Policy | Score (0-100) | ROC-AUC | PR-AUC | **F1** | **F2 (AML)** | Precision | Recall | TP | FN | FP |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| *Local MVP Baseline (`stride=40`)* | GraphSAGE (sampled graph) | — | 0.7080 | 0.0034 | — | — | — | 5.4% | 2/37 | — | — |
+| *IBM Research (ACM ICAIF 2024)* | Paper benchmark (`GFP + XGB`) | — | — | — | `0.6323–0.6477` | — | — | — | — | — | — |
+| **Real-Time v3 (Old, 44 feats)** | 100% Causal Ensemble | — | 0.9908 | 0.7401 | 0.7406 | — | 89.25% | 63.29% | 988 | 573 | 119 |
+| **Real-Time v5 IBM (54 feats)** | 100% Causal `GFP + XGB` (F1) | **77.19** | 0.9936 | 0.7932 | **0.7769** | **0.7307** | 86.86% | 70.28% | 1,097 | 464 | 166 |
+| **Real-Time v5 IBM (54 feats)** | 100% Causal Ensemble 75/25 (F1) | 77.01 | **0.9937** | **0.7961** | 0.7695 | 0.7292 | 84.75% | 70.47% | 1,100 | 461 | 198 |
+| **Batch EOD IBM (60 feats, 1-Pass)** | Within-Day Ensemble 55/45 (F1) | 76.43 | 0.9929 | 0.7920 | 0.7722 | 0.7088 | 90.74% | 67.20% | 1,049 | 512 | 107 |
+| **🔥 Batch EOD + Graph 2-Pass (F1)** | `seed=0.649, low=0.35, 24h` | **79.28** | 0.9929 | 0.7920 | **0.8178** | 0.7592 | **93.86%** | 72.45% | 1,131 | 430 | **74** |
+| **🔥 Batch EOD + Graph 2-Pass (F2)** | `seed=0.599, low=0.15, 24h` | **79.01** | 0.9929 | 0.7920 | **0.8025** | **0.7698** | 86.35% | **74.95%** | **1,170** | **391** | 185 |
+
+> **Highlights:**
+> - **Beating IBM ICAIF 2024 by `+17.0%` F1** (`0.8178` vs `0.6477`) using strictly leak-free chronological splits.
+> - **Graph-Guided 2-Pass** simultaneously cuts **both FN (`-82` in F1 mode, `-45` in F2 mode) AND FP (`-33` in F1 mode, `-199` in F2 mode)** by tightening the global seed threshold while lowering the threshold exclusively around 1-hop graph neighbors of flagged accounts.
+> - **Val Permutation Importance (Step 5C)** verified top backbone features (`pair_repeat_cnt`, `payment_format`, `src_passthrough_amt_match_usd`, `src_eod_next_out_dt`, `src_log_var_ts_in`) and identified 9 noisy/overfitting features to prune in the next iteration (`src_eod_day_total_out_cnt`, `src_eod_future_out_cnt`, etc.).
+
+### Visual Benchmark Charts
+| Tier 1: Real-Time v5 IBM (54 feats) | Tier 2: Batch EOD IBM (60 feats) |
+| :---: | :---: |
+| ![Real-Time v5 IBM](output/mulehunter_realtime_v5_ibm/mulehunter_realtime_v5_ibm_benchmark.png) | ![Batch EOD IBM](output/2.0_v5/mulehunter_batch_eod_ibm/mulehunter_batch_eod_ibm_benchmark.png) |
+
+---
+
+## Quick Navigation for Reviewers
+
+| File / Folder | Purpose |
+| :--- | :--- |
+| [`MuleHunter_AI_A_Realtime_v5.ipynb`](MuleHunter_AI_A_Realtime_v5.ipynb) | **Latest Tier 1 Real-Time GPU Notebook** (54 feats + Causal Graph 2-Pass + Permutation Importance) |
+| [`MuleHunter_AI_B_Batch_EOD.ipynb`](MuleHunter_AI_B_Batch_EOD.ipynb) | **Latest Tier 2 Batch EOD GPU Notebook** (60 feats + Within-Day Graph 2-Pass + Permutation Importance) |
+| [`output/2.0_v5/mulehunter_batch_eod_ibm/`](output/2.0_v5/mulehunter_batch_eod_ibm/) | **Latest Batch EOD Report (`F1=0.8178`), Chart & Trained Models** |
+| [`output/mulehunter_realtime_v5_ibm/`](output/mulehunter_realtime_v5_ibm/) | **Latest Real-Time v5 Report (`PR-AUC=0.7961`, `ROC=0.9937`), Chart & Trained Models** |
+| [`MuleHunter_AI_Core_Diagrams.html`](MuleHunter_AI_Core_Diagrams.html) | Interactive Mermaid Architecture, Data Flow, Main Flow & Sequence Diagrams |
+| [`docs_paper/`](docs_paper/) | Reference AML Papers (IBM Research ACM ICAIF 2024, RMIT & AUSTRAC AAAI 2017, NeurIPS 2023) |
+| [`TCQL_Round_1_Submission_Updated.docx`](TCQL_Round_1_Submission_Updated.docx) | RMIT Hack-A-Venture Round 1 Proposal (EN & VI versions) |
+| [`CONTEXT.md`](CONTEXT.md) | Master project context & handoff notes |
+
+---
+
+## Local MVP Stack (FastAPI + Memgraph + Kafka)
 
 Local MVP that screens a simulated interbank transfer, detects transaction patterns and, when the rules flag it, scores it with a two-layer GraphSAGE model. FastAPI serves the Cytoscape dashboard and the screening API. Memgraph stores the transaction history and decisions. Kafka carries replay events.
 

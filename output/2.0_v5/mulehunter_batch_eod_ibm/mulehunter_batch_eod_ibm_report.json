@@ -1,0 +1,1124 @@
+{
+  "version": "mulehunter_batch_eod_ibm",
+  "title": "Hướng B: EOD Batch (USD + VarTS + Graph 2-Pass)",
+  "dataset": "HI-Small_Trans.csv",
+  "label_statistics": {
+    "All": {
+      "total": 5078345,
+      "label_0_normal": 5073168,
+      "label_1_laundering": 5177,
+      "laundering_pct": 0.1019,
+      "imbalance_ratio_0_to_1": 979.9,
+      "time_range": "2022/09/01 00:00 -> 2022/09/18 16:18"
+    },
+    "Train": {
+      "total": 3554649,
+      "label_0_normal": 3551793,
+      "label_1_laundering": 2856,
+      "laundering_pct": 0.0803,
+      "imbalance_ratio_0_to_1": 1243.6,
+      "time_range": "2022/09/01 00:00 -> 2022/09/07 14:54"
+    },
+    "Val": {
+      "total": 761593,
+      "label_0_normal": 760833,
+      "label_1_laundering": 760,
+      "laundering_pct": 0.0998,
+      "imbalance_ratio_0_to_1": 1001.1,
+      "time_range": "2022/09/07 14:55 -> 2022/09/09 03:15"
+    },
+    "Test": {
+      "total": 762103,
+      "label_0_normal": 760542,
+      "label_1_laundering": 1561,
+      "laundering_pct": 0.2048,
+      "imbalance_ratio_0_to_1": 487.2,
+      "time_range": "2022/09/09 03:16 -> 2022/09/18 16:18"
+    }
+  },
+  "ensemble_weights": {
+    "xgb": 0.55,
+    "catboost": 0.45,
+    "graphsage": -0.0
+  },
+  "metrics_per_split": {
+    "1. GraphSAGE 2-Hop (GPU)": {
+      "mode_F1_balanced": {
+        "threshold": 0.9398629069328308,
+        "Train": {
+          "COMPOSITE_SCORE_100": 21.23,
+          "roc_auc": 0.9533,
+          "pr_auc": 0.1584,
+          "f1_score": 0.2324,
+          "f2_score_aml": 0.2701,
+          "precision_pct": 18.86,
+          "recall_pct": 30.29,
+          "threshold": 0.9399,
+          "total_rows": 3554649,
+          "predicted_laundering_TP_plus_FP": 4587,
+          "actual_laundering_TP_plus_FN": 2856,
+          "pred_vs_actual_diff": 1731,
+          "pred_vs_actual_status": "CAO HƠN thực tế +1,731 ca (Dự đoán 4,587 vs Thực tế 2,856)",
+          "TP_caught_laundering": 865,
+          "FN_missed_laundering": 1991,
+          "FP_false_alarms": 3722,
+          "TN_correct_normal": 3548071,
+          "normal_pass_rate_pct": 99.895,
+          "diagnosis": "FP CAO (Báo nhầm 3,722 > Bỏ sót 1,991)"
+        },
+        "Val": {
+          "COMPOSITE_SCORE_100": 35.57,
+          "roc_auc": 0.9679,
+          "pr_auc": 0.3279,
+          "f1_score": 0.3983,
+          "f2_score_aml": 0.3405,
+          "precision_pct": 55.53,
+          "recall_pct": 31.05,
+          "threshold": 0.9399,
+          "total_rows": 761593,
+          "predicted_laundering_TP_plus_FP": 425,
+          "actual_laundering_TP_plus_FN": 760,
+          "pred_vs_actual_diff": -335,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -335 ca (Dự đoán 425 vs Thực tế 760)",
+          "TP_caught_laundering": 236,
+          "FN_missed_laundering": 524,
+          "FP_false_alarms": 189,
+          "TN_correct_normal": 760644,
+          "normal_pass_rate_pct": 99.975,
+          "diagnosis": "FN CAO (Bỏ sót 524 > Báo nhầm 189)"
+        },
+        "Test": {
+          "COMPOSITE_SCORE_100": 44.37,
+          "roc_auc": 0.9663,
+          "pr_auc": 0.4322,
+          "f1_score": 0.4751,
+          "f2_score_aml": 0.4184,
+          "precision_pct": 61.36,
+          "recall_pct": 38.76,
+          "threshold": 0.9399,
+          "total_rows": 762103,
+          "predicted_laundering_TP_plus_FP": 986,
+          "actual_laundering_TP_plus_FN": 1561,
+          "pred_vs_actual_diff": -575,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -575 ca (Dự đoán 986 vs Thực tế 1,561)",
+          "TP_caught_laundering": 605,
+          "FN_missed_laundering": 956,
+          "FP_false_alarms": 381,
+          "TN_correct_normal": 760161,
+          "normal_pass_rate_pct": 99.95,
+          "diagnosis": "FN CAO (Bỏ sót 956 > Báo nhầm 381)"
+        }
+      },
+      "mode_F2_low_FN": {
+        "threshold": 0.8709856867790222,
+        "Train": {
+          "COMPOSITE_SCORE_100": 16.73,
+          "roc_auc": 0.9533,
+          "pr_auc": 0.1584,
+          "f1_score": 0.1361,
+          "f2_score_aml": 0.2252,
+          "precision_pct": 8.2,
+          "recall_pct": 39.99,
+          "threshold": 0.871,
+          "total_rows": 3554649,
+          "predicted_laundering_TP_plus_FP": 13929,
+          "actual_laundering_TP_plus_FN": 2856,
+          "pred_vs_actual_diff": 11073,
+          "pred_vs_actual_status": "CAO HƠN thực tế +11,073 ca (Dự đoán 13,929 vs Thực tế 2,856)",
+          "TP_caught_laundering": 1142,
+          "FN_missed_laundering": 1714,
+          "FP_false_alarms": 12787,
+          "TN_correct_normal": 3539006,
+          "normal_pass_rate_pct": 99.64,
+          "diagnosis": "FP CAO (Báo nhầm 12,787 > Bỏ sót 1,714)"
+        },
+        "Val": {
+          "COMPOSITE_SCORE_100": 32.94,
+          "roc_auc": 0.9679,
+          "pr_auc": 0.3279,
+          "f1_score": 0.3079,
+          "f2_score_aml": 0.3616,
+          "precision_pct": 24.68,
+          "recall_pct": 40.92,
+          "threshold": 0.871,
+          "total_rows": 761593,
+          "predicted_laundering_TP_plus_FP": 1260,
+          "actual_laundering_TP_plus_FN": 760,
+          "pred_vs_actual_diff": 500,
+          "pred_vs_actual_status": "CAO HƠN thực tế +500 ca (Dự đoán 1,260 vs Thực tế 760)",
+          "TP_caught_laundering": 311,
+          "FN_missed_laundering": 449,
+          "FP_false_alarms": 949,
+          "TN_correct_normal": 759884,
+          "normal_pass_rate_pct": 99.875,
+          "diagnosis": "FP CAO (Báo nhầm 949 > Bỏ sót 449)"
+        },
+        "Test": {
+          "COMPOSITE_SCORE_100": 44.16,
+          "roc_auc": 0.9663,
+          "pr_auc": 0.4322,
+          "f1_score": 0.434,
+          "f2_score_aml": 0.4674,
+          "precision_pct": 38.78,
+          "recall_pct": 49.26,
+          "threshold": 0.871,
+          "total_rows": 762103,
+          "predicted_laundering_TP_plus_FP": 1983,
+          "actual_laundering_TP_plus_FN": 1561,
+          "pred_vs_actual_diff": 422,
+          "pred_vs_actual_status": "CAO HƠN thực tế +422 ca (Dự đoán 1,983 vs Thực tế 1,561)",
+          "TP_caught_laundering": 769,
+          "FN_missed_laundering": 792,
+          "FP_false_alarms": 1214,
+          "TN_correct_normal": 759328,
+          "normal_pass_rate_pct": 99.84,
+          "diagnosis": "FP CAO (Báo nhầm 1,214 > Bỏ sót 792)"
+        }
+      }
+    },
+    "2. GFP + XGBoost (GPU)": {
+      "mode_F1_balanced": {
+        "threshold": 0.5343151688575745,
+        "Train": {
+          "COMPOSITE_SCORE_100": 57.36,
+          "roc_auc": 0.9951,
+          "pr_auc": 0.5928,
+          "f1_score": 0.5973,
+          "f2_score_aml": 0.5097,
+          "precision_pct": 83.71,
+          "recall_pct": 46.43,
+          "threshold": 0.5343,
+          "total_rows": 3554649,
+          "predicted_laundering_TP_plus_FP": 1584,
+          "actual_laundering_TP_plus_FN": 2856,
+          "pred_vs_actual_diff": -1272,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -1,272 ca (Dự đoán 1,584 vs Thực tế 2,856)",
+          "TP_caught_laundering": 1326,
+          "FN_missed_laundering": 1530,
+          "FP_false_alarms": 258,
+          "TN_correct_normal": 3551535,
+          "normal_pass_rate_pct": 99.993,
+          "diagnosis": "FN CAO (Bỏ sót 1,530 > Báo nhầm 258)"
+        },
+        "Val": {
+          "COMPOSITE_SCORE_100": 62.15,
+          "roc_auc": 0.9884,
+          "pr_auc": 0.6271,
+          "f1_score": 0.6545,
+          "f2_score_aml": 0.5664,
+          "precision_pct": 88.37,
+          "recall_pct": 51.97,
+          "threshold": 0.5343,
+          "total_rows": 761593,
+          "predicted_laundering_TP_plus_FP": 447,
+          "actual_laundering_TP_plus_FN": 760,
+          "pred_vs_actual_diff": -313,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -313 ca (Dự đoán 447 vs Thực tế 760)",
+          "TP_caught_laundering": 395,
+          "FN_missed_laundering": 365,
+          "FP_false_alarms": 52,
+          "TN_correct_normal": 760781,
+          "normal_pass_rate_pct": 99.993,
+          "diagnosis": "FN CAO (Bỏ sót 365 > Báo nhầm 52)"
+        },
+        "Test": {
+          "COMPOSITE_SCORE_100": 75.78,
+          "roc_auc": 0.993,
+          "pr_auc": 0.7874,
+          "f1_score": 0.765,
+          "f2_score_aml": 0.7004,
+          "precision_pct": 90.39,
+          "recall_pct": 66.3,
+          "threshold": 0.5343,
+          "total_rows": 762103,
+          "predicted_laundering_TP_plus_FP": 1145,
+          "actual_laundering_TP_plus_FN": 1561,
+          "pred_vs_actual_diff": -416,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -416 ca (Dự đoán 1,145 vs Thực tế 1,561)",
+          "TP_caught_laundering": 1035,
+          "FN_missed_laundering": 526,
+          "FP_false_alarms": 110,
+          "TN_correct_normal": 760432,
+          "normal_pass_rate_pct": 99.986,
+          "diagnosis": "FN CAO (Bỏ sót 526 > Báo nhầm 110)"
+        }
+      },
+      "mode_F2_low_FN": {
+        "threshold": 0.5069873929023743,
+        "Train": {
+          "COMPOSITE_SCORE_100": 57.62,
+          "roc_auc": 0.9951,
+          "pr_auc": 0.5928,
+          "f1_score": 0.5972,
+          "f2_score_aml": 0.5204,
+          "precision_pct": 79.18,
+          "recall_pct": 47.93,
+          "threshold": 0.507,
+          "total_rows": 3554649,
+          "predicted_laundering_TP_plus_FP": 1729,
+          "actual_laundering_TP_plus_FN": 2856,
+          "pred_vs_actual_diff": -1127,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -1,127 ca (Dự đoán 1,729 vs Thực tế 2,856)",
+          "TP_caught_laundering": 1369,
+          "FN_missed_laundering": 1487,
+          "FP_false_alarms": 360,
+          "TN_correct_normal": 3551433,
+          "normal_pass_rate_pct": 99.99,
+          "diagnosis": "FN CAO (Bỏ sót 1,487 > Báo nhầm 360)"
+        },
+        "Val": {
+          "COMPOSITE_SCORE_100": 62.09,
+          "roc_auc": 0.9884,
+          "pr_auc": 0.6271,
+          "f1_score": 0.6465,
+          "f2_score_aml": 0.575,
+          "precision_pct": 81.56,
+          "recall_pct": 53.55,
+          "threshold": 0.507,
+          "total_rows": 761593,
+          "predicted_laundering_TP_plus_FP": 499,
+          "actual_laundering_TP_plus_FN": 760,
+          "pred_vs_actual_diff": -261,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -261 ca (Dự đoán 499 vs Thực tế 760)",
+          "TP_caught_laundering": 407,
+          "FN_missed_laundering": 353,
+          "FP_false_alarms": 92,
+          "TN_correct_normal": 760741,
+          "normal_pass_rate_pct": 99.988,
+          "diagnosis": "FN CAO (Bỏ sót 353 > Báo nhầm 92)"
+        },
+        "Test": {
+          "COMPOSITE_SCORE_100": 75.93,
+          "roc_auc": 0.993,
+          "pr_auc": 0.7874,
+          "f1_score": 0.761,
+          "f2_score_aml": 0.7117,
+          "precision_pct": 86.03,
+          "recall_pct": 68.23,
+          "threshold": 0.507,
+          "total_rows": 762103,
+          "predicted_laundering_TP_plus_FP": 1238,
+          "actual_laundering_TP_plus_FN": 1561,
+          "pred_vs_actual_diff": -323,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -323 ca (Dự đoán 1,238 vs Thực tế 1,561)",
+          "TP_caught_laundering": 1065,
+          "FN_missed_laundering": 496,
+          "FP_false_alarms": 173,
+          "TN_correct_normal": 760369,
+          "normal_pass_rate_pct": 99.977,
+          "diagnosis": "FN CAO (Bỏ sót 496 > Báo nhầm 173)"
+        }
+      }
+    },
+    "3. GFP + CatBoost (GPU)": {
+      "mode_F1_balanced": {
+        "threshold": 0.6511431496459696,
+        "Train": {
+          "COMPOSITE_SCORE_100": 58.88,
+          "roc_auc": 0.9961,
+          "pr_auc": 0.6102,
+          "f1_score": 0.6055,
+          "f2_score_aml": 0.5311,
+          "precision_pct": 78.99,
+          "recall_pct": 49.09,
+          "threshold": 0.6511,
+          "total_rows": 3554649,
+          "predicted_laundering_TP_plus_FP": 1775,
+          "actual_laundering_TP_plus_FN": 2856,
+          "pred_vs_actual_diff": -1081,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -1,081 ca (Dự đoán 1,775 vs Thực tế 2,856)",
+          "TP_caught_laundering": 1402,
+          "FN_missed_laundering": 1454,
+          "FP_false_alarms": 373,
+          "TN_correct_normal": 3551420,
+          "normal_pass_rate_pct": 99.989,
+          "diagnosis": "FN CAO (Bỏ sót 1,454 > Báo nhầm 373)"
+        },
+        "Val": {
+          "COMPOSITE_SCORE_100": 62.48,
+          "roc_auc": 0.988,
+          "pr_auc": 0.6288,
+          "f1_score": 0.6519,
+          "f2_score_aml": 0.5803,
+          "precision_pct": 82.04,
+          "recall_pct": 54.08,
+          "threshold": 0.6511,
+          "total_rows": 761593,
+          "predicted_laundering_TP_plus_FP": 501,
+          "actual_laundering_TP_plus_FN": 760,
+          "pred_vs_actual_diff": -259,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -259 ca (Dự đoán 501 vs Thực tế 760)",
+          "TP_caught_laundering": 411,
+          "FN_missed_laundering": 349,
+          "FP_false_alarms": 90,
+          "TN_correct_normal": 760743,
+          "normal_pass_rate_pct": 99.988,
+          "diagnosis": "FN CAO (Bỏ sót 349 > Báo nhầm 90)"
+        },
+        "Test": {
+          "COMPOSITE_SCORE_100": 74.89,
+          "roc_auc": 0.9915,
+          "pr_auc": 0.7811,
+          "f1_score": 0.7416,
+          "f2_score_aml": 0.7077,
+          "precision_pct": 80.6,
+          "recall_pct": 68.67,
+          "threshold": 0.6511,
+          "total_rows": 762103,
+          "predicted_laundering_TP_plus_FP": 1330,
+          "actual_laundering_TP_plus_FN": 1561,
+          "pred_vs_actual_diff": -231,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -231 ca (Dự đoán 1,330 vs Thực tế 1,561)",
+          "TP_caught_laundering": 1072,
+          "FN_missed_laundering": 489,
+          "FP_false_alarms": 258,
+          "TN_correct_normal": 760284,
+          "normal_pass_rate_pct": 99.966,
+          "diagnosis": "FN CAO (Bỏ sót 489 > Báo nhầm 258)"
+        }
+      },
+      "mode_F2_low_FN": {
+        "threshold": 0.5571093257879461,
+        "Train": {
+          "COMPOSITE_SCORE_100": 58.08,
+          "roc_auc": 0.9961,
+          "pr_auc": 0.6102,
+          "f1_score": 0.5626,
+          "f2_score_aml": 0.5593,
+          "precision_pct": 56.82,
+          "recall_pct": 55.71,
+          "threshold": 0.5571,
+          "total_rows": 3554649,
+          "predicted_laundering_TP_plus_FP": 2800,
+          "actual_laundering_TP_plus_FN": 2856,
+          "pred_vs_actual_diff": -56,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -56 ca (Dự đoán 2,800 vs Thực tế 2,856)",
+          "TP_caught_laundering": 1591,
+          "FN_missed_laundering": 1265,
+          "FP_false_alarms": 1209,
+          "TN_correct_normal": 3550584,
+          "normal_pass_rate_pct": 99.966,
+          "diagnosis": "CÂN BẰNG TỐT giữa FN (1,265) và FP (1,209)!"
+        },
+        "Val": {
+          "COMPOSITE_SCORE_100": 60.78,
+          "roc_auc": 0.988,
+          "pr_auc": 0.6288,
+          "f1_score": 0.6003,
+          "f2_score_aml": 0.5849,
+          "precision_pct": 62.79,
+          "recall_pct": 57.5,
+          "threshold": 0.5571,
+          "total_rows": 761593,
+          "predicted_laundering_TP_plus_FP": 696,
+          "actual_laundering_TP_plus_FN": 760,
+          "pred_vs_actual_diff": -64,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -64 ca (Dự đoán 696 vs Thực tế 760)",
+          "TP_caught_laundering": 437,
+          "FN_missed_laundering": 323,
+          "FP_false_alarms": 259,
+          "TN_correct_normal": 760574,
+          "normal_pass_rate_pct": 99.966,
+          "diagnosis": "FN CAO (Bỏ sót 323 > Báo nhầm 259)"
+        },
+        "Test": {
+          "COMPOSITE_SCORE_100": 73.84,
+          "roc_auc": 0.9915,
+          "pr_auc": 0.7811,
+          "f1_score": 0.7041,
+          "f2_score_aml": 0.7181,
+          "precision_pct": 68.19,
+          "recall_pct": 72.77,
+          "threshold": 0.5571,
+          "total_rows": 762103,
+          "predicted_laundering_TP_plus_FP": 1666,
+          "actual_laundering_TP_plus_FN": 1561,
+          "pred_vs_actual_diff": 105,
+          "pred_vs_actual_status": "CAO HƠN thực tế +105 ca (Dự đoán 1,666 vs Thực tế 1,561)",
+          "TP_caught_laundering": 1136,
+          "FN_missed_laundering": 425,
+          "FP_false_alarms": 530,
+          "TN_correct_normal": 760012,
+          "normal_pass_rate_pct": 99.93,
+          "diagnosis": "FP CAO (Báo nhầm 530 > Bỏ sót 425)"
+        }
+      }
+    },
+    "4. Ensemble (XGB=0.55/CB=0.45/GNN=-0.0)": {
+      "mode_F1_balanced": {
+        "threshold": 0.5990841417332218,
+        "Train": {
+          "COMPOSITE_SCORE_100": 58.48,
+          "roc_auc": 0.9962,
+          "pr_auc": 0.6091,
+          "f1_score": 0.6069,
+          "f2_score_aml": 0.515,
+          "precision_pct": 86.36,
+          "recall_pct": 46.78,
+          "threshold": 0.5991,
+          "total_rows": 3554649,
+          "predicted_laundering_TP_plus_FP": 1547,
+          "actual_laundering_TP_plus_FN": 2856,
+          "pred_vs_actual_diff": -1309,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -1,309 ca (Dự đoán 1,547 vs Thực tế 2,856)",
+          "TP_caught_laundering": 1336,
+          "FN_missed_laundering": 1520,
+          "FP_false_alarms": 211,
+          "TN_correct_normal": 3551582,
+          "normal_pass_rate_pct": 99.994,
+          "diagnosis": "FN CAO (Bỏ sót 1,520 > Báo nhầm 211)"
+        },
+        "Val": {
+          "COMPOSITE_SCORE_100": 62.98,
+          "roc_auc": 0.9885,
+          "pr_auc": 0.636,
+          "f1_score": 0.6628,
+          "f2_score_aml": 0.5736,
+          "precision_pct": 89.49,
+          "recall_pct": 52.63,
+          "threshold": 0.5991,
+          "total_rows": 761593,
+          "predicted_laundering_TP_plus_FP": 447,
+          "actual_laundering_TP_plus_FN": 760,
+          "pred_vs_actual_diff": -313,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -313 ca (Dự đoán 447 vs Thực tế 760)",
+          "TP_caught_laundering": 400,
+          "FN_missed_laundering": 360,
+          "FP_false_alarms": 47,
+          "TN_correct_normal": 760786,
+          "normal_pass_rate_pct": 99.994,
+          "diagnosis": "FN CAO (Bỏ sót 360 > Báo nhầm 47)"
+        },
+        "Test": {
+          "COMPOSITE_SCORE_100": 76.43,
+          "roc_auc": 0.9929,
+          "pr_auc": 0.792,
+          "f1_score": 0.7722,
+          "f2_score_aml": 0.7088,
+          "precision_pct": 90.74,
+          "recall_pct": 67.2,
+          "threshold": 0.5991,
+          "total_rows": 762103,
+          "predicted_laundering_TP_plus_FP": 1156,
+          "actual_laundering_TP_plus_FN": 1561,
+          "pred_vs_actual_diff": -405,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -405 ca (Dự đoán 1,156 vs Thực tế 1,561)",
+          "TP_caught_laundering": 1049,
+          "FN_missed_laundering": 512,
+          "FP_false_alarms": 107,
+          "TN_correct_normal": 760435,
+          "normal_pass_rate_pct": 99.986,
+          "diagnosis": "FN CAO (Bỏ sót 512 > Báo nhầm 107)"
+        }
+      },
+      "mode_F2_low_FN": {
+        "threshold": 0.507504149189592,
+        "Train": {
+          "COMPOSITE_SCORE_100": 58.44,
+          "roc_auc": 0.9962,
+          "pr_auc": 0.6091,
+          "f1_score": 0.5767,
+          "f2_score_aml": 0.5556,
+          "precision_pct": 61.57,
+          "recall_pct": 54.24,
+          "threshold": 0.5075,
+          "total_rows": 3554649,
+          "predicted_laundering_TP_plus_FP": 2516,
+          "actual_laundering_TP_plus_FN": 2856,
+          "pred_vs_actual_diff": -340,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -340 ca (Dự đoán 2,516 vs Thực tế 2,856)",
+          "TP_caught_laundering": 1549,
+          "FN_missed_laundering": 1307,
+          "FP_false_alarms": 967,
+          "TN_correct_normal": 3550826,
+          "normal_pass_rate_pct": 99.973,
+          "diagnosis": "FN CAO (Bỏ sót 1,307 > Báo nhầm 967)"
+        },
+        "Val": {
+          "COMPOSITE_SCORE_100": 61.66,
+          "roc_auc": 0.9885,
+          "pr_auc": 0.636,
+          "f1_score": 0.6169,
+          "f2_score_aml": 0.5852,
+          "precision_pct": 67.82,
+          "recall_pct": 56.58,
+          "threshold": 0.5075,
+          "total_rows": 761593,
+          "predicted_laundering_TP_plus_FP": 634,
+          "actual_laundering_TP_plus_FN": 760,
+          "pred_vs_actual_diff": -126,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -126 ca (Dự đoán 634 vs Thực tế 760)",
+          "TP_caught_laundering": 430,
+          "FN_missed_laundering": 330,
+          "FP_false_alarms": 204,
+          "TN_correct_normal": 760629,
+          "normal_pass_rate_pct": 99.973,
+          "diagnosis": "FN CAO (Bỏ sót 330 > Báo nhầm 204)"
+        },
+        "Test": {
+          "COMPOSITE_SCORE_100": 75.47,
+          "roc_auc": 0.9929,
+          "pr_auc": 0.792,
+          "f1_score": 0.7329,
+          "f2_score_aml": 0.7255,
+          "precision_pct": 74.55,
+          "recall_pct": 72.07,
+          "threshold": 0.5075,
+          "total_rows": 762103,
+          "predicted_laundering_TP_plus_FP": 1509,
+          "actual_laundering_TP_plus_FN": 1561,
+          "pred_vs_actual_diff": -52,
+          "pred_vs_actual_status": "ÍT HƠN thực tế -52 ca (Dự đoán 1,509 vs Thực tế 1,561)",
+          "TP_caught_laundering": 1125,
+          "FN_missed_laundering": 436,
+          "FP_false_alarms": 384,
+          "TN_correct_normal": 760158,
+          "normal_pass_rate_pct": 99.95,
+          "diagnosis": "CÂN BẰNG TỐT giữa FN (436) và FP (384)!"
+        }
+      }
+    }
+  },
+  "graph_guided_2pass": {
+    "Graph_2Pass_Mode_F1_Balanced": {
+      "config": {
+        "th_seed": 0.6491,
+        "th_low": 0.35,
+        "window_hours": 24
+      },
+      "Val": {
+        "COMPOSITE_SCORE_100": 64.23,
+        "roc_auc": 0.9885,
+        "pr_auc": 0.636,
+        "f1_score": 0.6868,
+        "f2_score_aml": 0.5901,
+        "precision_pct": 94.47,
+        "recall_pct": 53.95,
+        "config": "th_seed=0.6491, th_low=0.3500, win=24h",
+        "total_rows": 761593,
+        "predicted_laundering_TP_plus_FP": 434,
+        "actual_laundering_TP_plus_FN": 760,
+        "pred_vs_actual_diff": -326,
+        "pred_vs_actual_status": "ÍT HƠN thực tế -326 ca (Dự đoán 434 vs Thực tế 760)",
+        "TP_caught_laundering": 410,
+        "FN_missed_laundering": 350,
+        "FP_false_alarms": 24,
+        "TN_correct_normal": 760809,
+        "normal_pass_rate_pct": 99.997,
+        "diagnosis": "FN CAO (Bỏ sót 350 > Báo nhầm 24)"
+      },
+      "Test": {
+        "COMPOSITE_SCORE_100": 79.28,
+        "roc_auc": 0.9929,
+        "pr_auc": 0.792,
+        "f1_score": 0.8178,
+        "f2_score_aml": 0.7592,
+        "precision_pct": 93.86,
+        "recall_pct": 72.45,
+        "config": "th_seed=0.6491, th_low=0.3500, win=24h",
+        "total_rows": 762103,
+        "predicted_laundering_TP_plus_FP": 1205,
+        "actual_laundering_TP_plus_FN": 1561,
+        "pred_vs_actual_diff": -356,
+        "pred_vs_actual_status": "ÍT HƠN thực tế -356 ca (Dự đoán 1,205 vs Thực tế 1,561)",
+        "TP_caught_laundering": 1131,
+        "FN_missed_laundering": 430,
+        "FP_false_alarms": 74,
+        "TN_correct_normal": 760468,
+        "normal_pass_rate_pct": 99.99,
+        "diagnosis": "FN CAO (Bỏ sót 430 > Báo nhầm 74)",
+        "delta_vs_1pass_TP": 82,
+        "delta_vs_1pass_FN": -82,
+        "delta_vs_1pass_FP": -33
+      }
+    },
+    "Graph_2Pass_Mode_F2_Low_FN": {
+      "config": {
+        "th_seed": 0.5991,
+        "th_low": 0.15,
+        "window_hours": 24
+      },
+      "Val": {
+        "COMPOSITE_SCORE_100": 64.17,
+        "roc_auc": 0.9885,
+        "pr_auc": 0.636,
+        "f1_score": 0.6767,
+        "f2_score_aml": 0.6019,
+        "precision_pct": 85.37,
+        "recall_pct": 56.05,
+        "config": "th_seed=0.5991, th_low=0.1500, win=24h",
+        "total_rows": 761593,
+        "predicted_laundering_TP_plus_FP": 499,
+        "actual_laundering_TP_plus_FN": 760,
+        "pred_vs_actual_diff": -261,
+        "pred_vs_actual_status": "ÍT HƠN thực tế -261 ca (Dự đoán 499 vs Thực tế 760)",
+        "TP_caught_laundering": 426,
+        "FN_missed_laundering": 334,
+        "FP_false_alarms": 73,
+        "TN_correct_normal": 760760,
+        "normal_pass_rate_pct": 99.99,
+        "diagnosis": "FN CAO (Bỏ sót 334 > Báo nhầm 73)"
+      },
+      "Test": {
+        "COMPOSITE_SCORE_100": 79.01,
+        "roc_auc": 0.9929,
+        "pr_auc": 0.792,
+        "f1_score": 0.8025,
+        "f2_score_aml": 0.7698,
+        "precision_pct": 86.35,
+        "recall_pct": 74.95,
+        "config": "th_seed=0.5991, th_low=0.1500, win=24h",
+        "total_rows": 762103,
+        "predicted_laundering_TP_plus_FP": 1355,
+        "actual_laundering_TP_plus_FN": 1561,
+        "pred_vs_actual_diff": -206,
+        "pred_vs_actual_status": "ÍT HƠN thực tế -206 ca (Dự đoán 1,355 vs Thực tế 1,561)",
+        "TP_caught_laundering": 1170,
+        "FN_missed_laundering": 391,
+        "FP_false_alarms": 185,
+        "TN_correct_normal": 760357,
+        "normal_pass_rate_pct": 99.976,
+        "diagnosis": "FN CAO (Bỏ sót 391 > Báo nhầm 185)",
+        "delta_vs_1pass_TP": 45,
+        "delta_vs_1pass_FN": -45,
+        "delta_vs_1pass_FP": -199
+      }
+    }
+  },
+  "permutation_importance_val": {
+    "base_val_pr_auc": 0.627052,
+    "features_ranked": [
+      {
+        "feature": "pair_repeat_cnt",
+        "val_pr_auc_impact": 0.576602,
+        "val_pr_auc_when_shuffled": 0.05045,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "payment_format",
+        "val_pr_auc_impact": 0.538133,
+        "val_pr_auc_when_shuffled": 0.088919,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_passthrough_amt_match_usd",
+        "val_pr_auc_impact": 0.128608,
+        "val_pr_auc_when_shuffled": 0.498445,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_eod_next_out_dt",
+        "val_pr_auc_impact": 0.124604,
+        "val_pr_auc_when_shuffled": 0.502448,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_dt_last_in_passthrough",
+        "val_pr_auc_impact": 0.073004,
+        "val_pr_auc_when_shuffled": 0.554049,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "log_amt_usd_paid",
+        "val_pr_auc_impact": 0.052625,
+        "val_pr_auc_when_shuffled": 0.574427,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "reverse_2cycle_cnt",
+        "val_pr_auc_impact": 0.032721,
+        "val_pr_auc_when_shuffled": 0.594331,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_dt_last_in",
+        "val_pr_auc_impact": 0.025306,
+        "val_pr_auc_when_shuffled": 0.601747,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_log_var_ts_in",
+        "val_pr_auc_impact": 0.015073,
+        "val_pr_auc_when_shuffled": 0.611979,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_burst_ratio_1h",
+        "val_pr_auc_impact": 0.01327,
+        "val_pr_auc_when_shuffled": 0.613782,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_log_in_sum_usd",
+        "val_pr_auc_impact": 0.009949,
+        "val_pr_auc_when_shuffled": 0.617104,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "log_amt_usd_rec",
+        "val_pr_auc_impact": 0.008785,
+        "val_pr_auc_when_shuffled": 0.618268,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_dt_last_out",
+        "val_pr_auc_impact": 0.008487,
+        "val_pr_auc_when_shuffled": 0.618565,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "self_loop",
+        "val_pr_auc_impact": 0.006957,
+        "val_pr_auc_when_shuffled": 0.620095,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_eod_day_total_in_cnt",
+        "val_pr_auc_impact": 0.006614,
+        "val_pr_auc_when_shuffled": 0.620438,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_fan_in_peers",
+        "val_pr_auc_impact": 0.006449,
+        "val_pr_auc_when_shuffled": 0.620603,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "pay_currency",
+        "val_pr_auc_impact": 0.005549,
+        "val_pr_auc_when_shuffled": 0.621503,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_log_out_sum_usd",
+        "val_pr_auc_impact": 0.003676,
+        "val_pr_auc_when_shuffled": 0.623376,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_fan_in_peers",
+        "val_pr_auc_impact": 0.003222,
+        "val_pr_auc_when_shuffled": 0.62383,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_log_out_sum_1h_usd",
+        "val_pr_auc_impact": 0.002824,
+        "val_pr_auc_when_shuffled": 0.624228,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "day_of_week",
+        "val_pr_auc_impact": 0.002088,
+        "val_pr_auc_when_shuffled": 0.624964,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_fan_out_peers",
+        "val_pr_auc_impact": 0.001681,
+        "val_pr_auc_when_shuffled": 0.625371,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "rec_currency",
+        "val_pr_auc_impact": 0.00166,
+        "val_pr_auc_when_shuffled": 0.625392,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_out_cnt",
+        "val_pr_auc_impact": 0.001619,
+        "val_pr_auc_when_shuffled": 0.625433,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "src_in_cnt",
+        "val_pr_auc_impact": 0.001455,
+        "val_pr_auc_when_shuffled": 0.625597,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_log_var_ts_out",
+        "val_pr_auc_impact": 0.001446,
+        "val_pr_auc_when_shuffled": 0.625607,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "amt_vs_dst_in_mean_usd",
+        "val_pr_auc_impact": 0.000921,
+        "val_pr_auc_when_shuffled": 0.626132,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_ratio_in_usd",
+        "val_pr_auc_impact": 0.000849,
+        "val_pr_auc_when_shuffled": 0.626204,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_out_cnt",
+        "val_pr_auc_impact": 0.000723,
+        "val_pr_auc_when_shuffled": 0.62633,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_log_out_sum_usd",
+        "val_pr_auc_impact": 0.000677,
+        "val_pr_auc_when_shuffled": 0.626375,
+        "status": "CÓ ÍCH (+)"
+      },
+      {
+        "feature": "dst_in_cnt_1h",
+        "val_pr_auc_impact": 0.000462,
+        "val_pr_auc_when_shuffled": 0.62659,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_eod_next_out_amt_match_usd",
+        "val_pr_auc_impact": 0.000383,
+        "val_pr_auc_when_shuffled": 0.62667,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_eod_future_out_cnt",
+        "val_pr_auc_impact": 0.000376,
+        "val_pr_auc_when_shuffled": 0.626676,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "src_log_in_sum_1h_usd",
+        "val_pr_auc_impact": 0.000341,
+        "val_pr_auc_when_shuffled": 0.626711,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "src_burst_ratio_1h",
+        "val_pr_auc_impact": 0.000284,
+        "val_pr_auc_when_shuffled": 0.626769,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "hour_cos",
+        "val_pr_auc_impact": 0.000258,
+        "val_pr_auc_when_shuffled": 0.626795,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_fan_out_peers",
+        "val_pr_auc_impact": 0.000184,
+        "val_pr_auc_when_shuffled": 0.626868,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_log_in_sum_usd",
+        "val_pr_auc_impact": 0.000131,
+        "val_pr_auc_when_shuffled": 0.626921,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_log_out_sum_1h_usd",
+        "val_pr_auc_impact": 7e-05,
+        "val_pr_auc_when_shuffled": 0.626982,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "same_bank",
+        "val_pr_auc_impact": 5.1e-05,
+        "val_pr_auc_when_shuffled": 0.627001,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_eod_future_out_sum_usd",
+        "val_pr_auc_impact": 2.4e-05,
+        "val_pr_auc_when_shuffled": 0.627028,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "eod_same_day_reverse_2cycle",
+        "val_pr_auc_impact": 1.2e-05,
+        "val_pr_auc_when_shuffled": 0.62704,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_log_in_sum_1h_usd",
+        "val_pr_auc_impact": 2e-06,
+        "val_pr_auc_when_shuffled": 0.627051,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "fx_diff_usd",
+        "val_pr_auc_impact": 0.0,
+        "val_pr_auc_when_shuffled": 0.627052,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "same_curr",
+        "val_pr_auc_impact": 0.0,
+        "val_pr_auc_when_shuffled": 0.627052,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "src_ratio_out_usd",
+        "val_pr_auc_impact": -1e-05,
+        "val_pr_auc_when_shuffled": 0.627063,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_out_cnt_1h",
+        "val_pr_auc_impact": -4e-05,
+        "val_pr_auc_when_shuffled": 0.627093,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "src_in_cnt_1h",
+        "val_pr_auc_impact": -5.8e-05,
+        "val_pr_auc_when_shuffled": 0.627111,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_eod_future_out_ratio_usd",
+        "val_pr_auc_impact": -8.7e-05,
+        "val_pr_auc_when_shuffled": 0.627139,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_eod_next_out_dt",
+        "val_pr_auc_impact": -0.000125,
+        "val_pr_auc_when_shuffled": 0.627178,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "dst_in_cnt",
+        "val_pr_auc_impact": -0.000263,
+        "val_pr_auc_when_shuffled": 0.627315,
+        "status": "TRUNG TÍNH (~0)"
+      },
+      {
+        "feature": "src_out_cnt_1h",
+        "val_pr_auc_impact": -0.000517,
+        "val_pr_auc_when_shuffled": 0.627569,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      },
+      {
+        "feature": "dst_pass_through_ratio_usd",
+        "val_pr_auc_impact": -0.000528,
+        "val_pr_auc_when_shuffled": 0.62758,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      },
+      {
+        "feature": "hour_sin",
+        "val_pr_auc_impact": -0.000677,
+        "val_pr_auc_when_shuffled": 0.627729,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      },
+      {
+        "feature": "dst_log_var_ts_in",
+        "val_pr_auc_impact": -0.001408,
+        "val_pr_auc_when_shuffled": 0.62846,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      },
+      {
+        "feature": "src_log_var_ts_out",
+        "val_pr_auc_impact": -0.001568,
+        "val_pr_auc_when_shuffled": 0.628621,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      },
+      {
+        "feature": "src_pass_through_ratio_usd",
+        "val_pr_auc_impact": -0.001965,
+        "val_pr_auc_when_shuffled": 0.629017,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      },
+      {
+        "feature": "amt_vs_src_out_mean_usd",
+        "val_pr_auc_impact": -0.002542,
+        "val_pr_auc_when_shuffled": 0.629594,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      },
+      {
+        "feature": "src_eod_future_out_cnt",
+        "val_pr_auc_impact": -0.003943,
+        "val_pr_auc_when_shuffled": 0.630996,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      },
+      {
+        "feature": "src_eod_day_total_out_cnt",
+        "val_pr_auc_impact": -0.005214,
+        "val_pr_auc_when_shuffled": 0.632266,
+        "status": "GÂY HẠI / NHIỄU (-)"
+      }
+    ]
+  },
+  "payment_format_mapping": {
+    "0": "Reinvestment",
+    "1": "Cheque",
+    "2": "Credit Card",
+    "3": "Cash",
+    "4": "ACH",
+    "5": "Wire",
+    "6": "Bitcoin"
+  },
+  "features": [
+    "log_amt_usd_paid",
+    "log_amt_usd_rec",
+    "fx_diff_usd",
+    "same_bank",
+    "same_curr",
+    "self_loop",
+    "payment_format",
+    "pay_currency",
+    "rec_currency",
+    "hour_sin",
+    "hour_cos",
+    "day_of_week",
+    "src_out_cnt",
+    "src_in_cnt",
+    "dst_out_cnt",
+    "dst_in_cnt",
+    "src_fan_out_peers",
+    "src_fan_in_peers",
+    "dst_fan_out_peers",
+    "dst_fan_in_peers",
+    "src_log_out_sum_usd",
+    "src_log_in_sum_usd",
+    "dst_log_out_sum_usd",
+    "dst_log_in_sum_usd",
+    "src_pass_through_ratio_usd",
+    "dst_pass_through_ratio_usd",
+    "src_dt_last_out",
+    "src_dt_last_in_passthrough",
+    "dst_dt_last_in",
+    "src_passthrough_amt_match_usd",
+    "amt_vs_src_out_mean_usd",
+    "amt_vs_dst_in_mean_usd",
+    "pair_repeat_cnt",
+    "reverse_2cycle_cnt",
+    "src_out_cnt_1h",
+    "src_in_cnt_1h",
+    "dst_out_cnt_1h",
+    "dst_in_cnt_1h",
+    "src_log_out_sum_1h_usd",
+    "src_log_in_sum_1h_usd",
+    "dst_log_out_sum_1h_usd",
+    "dst_log_in_sum_1h_usd",
+    "src_burst_ratio_1h",
+    "dst_burst_ratio_1h",
+    "src_log_var_ts_out",
+    "src_log_var_ts_in",
+    "dst_log_var_ts_out",
+    "dst_log_var_ts_in",
+    "src_ratio_out_usd",
+    "dst_ratio_in_usd",
+    "dst_eod_future_out_cnt",
+    "dst_eod_future_out_sum_usd",
+    "dst_eod_next_out_dt",
+    "dst_eod_next_out_amt_match_usd",
+    "dst_eod_future_out_ratio_usd",
+    "src_eod_future_out_cnt",
+    "src_eod_next_out_dt",
+    "eod_same_day_reverse_2cycle",
+    "dst_eod_day_total_in_cnt",
+    "src_eod_day_total_out_cnt"
+  ]
+}

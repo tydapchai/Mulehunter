@@ -1,0 +1,33 @@
+{
+  "dataset": "HI-Small_Trans.csv",
+  "total_rows": 5078345,
+  "test_rows": 762103,
+  "test_positives": 1561,
+  "results": [
+    {
+      "method": "1. Raw Tabular XGBoost (No Graph)",
+      "roc_auc": 0.9515263185204323,
+      "pr_auc": 0.14508150936194952,
+      "best_trees": 79
+    },
+    {
+      "method": "GraphSAGE Standalone (2-Hop GPU)",
+      "roc_auc": 0.9611821031115996,
+      "pr_auc": 0.41127529538379193
+    },
+    {
+      "method": "2. GFP + XGBoost (IBM Research Style)",
+      "roc_auc": 0.9910377685554641,
+      "pr_auc": 0.6994116872993821,
+      "best_trees": 214
+    },
+    {
+      "method": "3. GFP + GraphSAGE + XGBoost (Full Hybrid)",
+      "roc_auc": 0.9882843122645713,
+      "pr_auc": 0.6497981260751283,
+      "best_trees": 306
+    }
+  ],
+  "winner": "GFP + XGBoost",
+  "best_val_f1_threshold": 0.9890102744102478
+}

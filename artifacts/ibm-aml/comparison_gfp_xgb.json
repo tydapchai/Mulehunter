@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GraphSAGE_Emb + XGBoost (NVIDIA style, old features)",
+    "roc_auc": 0.7299677813165746,
+    "pr_auc_ap": 0.005187218201495414,
+    "recall_at_rules_budget": 0.1891891891891892,
+    "val_f1_threshold": 0.5267613530158997,
+    "precision_at_val_th": 0.007736943907156673,
+    "recall_at_val_th": 0.32432432432432434,
+    "best_trees": 2,
+    "train_seconds": 2.25,
+    "xgb_ms_per_tx": 0.0004
+  },
+  {
+    "method": "GFP + XGBoost (IBM Research style)",
+    "roc_auc": 0.7651283559944232,
+    "pr_auc_ap": 0.007809091701551827,
+    "recall_at_rules_budget": 0.3783783783783784,
+    "val_f1_threshold": 0.6066340208053589,
+    "precision_at_val_th": 0.01282051282051282,
+    "recall_at_val_th": 0.24324324324324326,
+    "best_trees": 12,
+    "train_seconds": 0.68,
+    "xgb_ms_per_tx": 0.0003
+  },
+  {
+    "method": "GFP + GraphSAGE_Emb + XGBoost (Full Hybrid)",
+    "roc_auc": 0.7691404134849473,
+    "pr_auc_ap": 0.004957055650864307,
+    "recall_at_rules_budget": 0.21621621621621623,
+    "val_f1_threshold": 0.557666003704071,
+    "precision_at_val_th": 0.005905511811023622,
+    "recall_at_val_th": 0.16216216216216217,
+    "best_trees": 5,
+    "train_seconds": 0.96,
+    "xgb_ms_per_tx": 0.0003
+  }
+]

@@ -1,0 +1,83 @@
+{
+  "dataset": "HI-Small_Trans.csv",
+  "total_rows": 5078345,
+  "test_rows": 762103,
+  "test_positives": 1561,
+  "results": [
+    {
+      "method": "1. Raw Tabular XGBoost (No Graph)",
+      "roc_auc": 0.9515263185204323,
+      "pr_auc": 0.14508150936194952,
+      "best_trees": 79
+    },
+    {
+      "method": "2. GraphSAGE Standalone (2-Hop GPU)",
+      "roc_auc": 0.9611821161674627,
+      "pr_auc": 0.4112752793071008
+    },
+    {
+      "method": "3. GFP + XGBoost (IBM Research Style)",
+      "roc_auc": 0.9910377685554641,
+      "pr_auc": 0.6994116872993821,
+      "best_trees": 214
+    },
+    {
+      "method": "4. Ensemble (GFP+XGB 0.98 + GraphSAGE 0.02)",
+      "roc_auc": 0.9911968963649043,
+      "pr_auc": 0.7088837976155608,
+      "weight_xgb": 0.98,
+      "weight_gnn": 0.020000000000000018
+    }
+  ],
+  "winner": "4. Ensemble (GFP+XGB 0.98 + GraphSAGE 0.02)",
+  "ensemble_weights": {
+    "xgb_gfp": 0.98,
+    "graphsage_2hop": 0.020000000000000018
+  },
+  "best_val_f1_threshold": 0.9801756143569946,
+  "payment_format_mapping": {
+    "0": "Reinvestment",
+    "1": "Cheque",
+    "2": "Credit Card",
+    "3": "Cash",
+    "4": "ACH",
+    "5": "Wire",
+    "6": "Bitcoin"
+  },
+  "features_gfp": [
+    "log_amt_paid",
+    "log_amt_rec",
+    "fx_diff",
+    "same_bank",
+    "same_curr",
+    "self_loop",
+    "payment_format",
+    "pay_currency",
+    "rec_currency",
+    "hour_sin",
+    "hour_cos",
+    "day_of_week",
+    "src_out_cnt",
+    "src_in_cnt",
+    "dst_out_cnt",
+    "dst_in_cnt",
+    "src_fan_out_peers",
+    "src_fan_in_peers",
+    "dst_fan_out_peers",
+    "dst_fan_in_peers",
+    "src_log_out_sum",
+    "src_log_in_sum",
+    "dst_log_out_sum",
+    "dst_log_in_sum",
+    "src_pass_through_ratio",
+    "dst_pass_through_ratio",
+    "src_dt_last_out",
+    "src_dt_last_in_passthrough",
+    "dst_dt_last_in",
+    "src_passthrough_amt_match",
+    "amt_vs_src_out_mean",
+    "amt_vs_dst_in_mean",
+    "pair_repeat_cnt",
+    "reverse_2cycle_cnt"
+  ]
+}
