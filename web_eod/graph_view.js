@@ -53,14 +53,13 @@ window.MuleFlowGraph = (() => {
         <div class="fg-root">
           <div class="g6-mount" id="g6-mount"></div>
 
-          <!-- Top-left AntV G6 Layout Switcher + Engine Pill -->
+          <!-- Top-left Layout Switcher -->
           <div class="fg-float-tl">
-            <div class="fg-seg" role="group" aria-label="Bố cục AntV G6">
+            <div class="fg-seg" role="group" aria-label="Bố cục đồ thị">
               <button type="button" class="fg-seg-btn active" data-g6-layout="antv-dagre">Dagre Trái → Phải</button>
               <button type="button" class="fg-seg-btn" data-g6-layout="concentric">Đồng tâm Hub</button>
               <button type="button" class="fg-seg-btn" data-g6-layout="d3-force">Lực đồ thị</button>
             </div>
-            <span class="g6-engine-tag mono">AntV G6 v5</span>
           </div>
 
           <!-- Bottom-left Playback Scrubber -->
@@ -305,9 +304,9 @@ window.MuleFlowGraph = (() => {
         edge: {
           type: isHorizontal ? "cubic-horizontal" : "quadratic",
           style: {
-            stroke: (d) => (d.data?.stage === "Seed V1" ? "#00685F" : "#D97706"),
-            lineWidth: (d) => (d.data?.stage === "Seed V1" ? 2.2 : 1.8),
-            lineDash: (d) => (d.data?.stage === "Seed V1" ? undefined : [6, 4]),
+            stroke: (d) => (d.data?.stage === "Phát hiện trực tiếp" ? "#00685F" : "#D97706"),
+            lineWidth: (d) => (d.data?.stage === "Phát hiện trực tiếp" ? 2.2 : 1.8),
+            lineDash: (d) => (d.data?.stage === "Phát hiện trực tiếp" ? undefined : [6, 4]),
             curveOffset: (d) => d.data?.curveOffset || 0,
             endArrow: true,
             endArrowType: "triangle",

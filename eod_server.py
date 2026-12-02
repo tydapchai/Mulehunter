@@ -88,9 +88,9 @@ def _build_real_scan_logs(res: dict[str, Any], filename: str) -> list[dict[str, 
         })
     if s["expanded_v2_count"] > 0:
         logs.insert(0, {
-            "initials": "G2",
+            "initials": "LD",
             "tone": "mint",
-            "actor": "Graph 2-Pass",
+            "actor": "Truy vết liên đới",
             "text": "mở rộng thêm",
             "highlight": f"+{s['expanded_v2_count']} giao dịch kề",
             "time": ts_lbl,

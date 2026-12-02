@@ -147,8 +147,8 @@ class BatchEODEngine:
         # Report the EXACT model currently running locally (honest, zero hardcoded mismatch!)
         xgb_f1 = self.report_meta.get("metrics_per_split", {}).get("2. GFP + XGBoost (GPU)", {}).get("mode_F1_balanced", {}).get("Test", {})
         return {
-            "version": "XGBoost 60f + Graph 2-Pass",
-            "engine_badge": "XGBoost (60 đặc trưng) · Graph 2-Pass",
+            "version": "XGBoost 60f · Truy vết 2 vòng",
+            "engine_badge": "XGBoost (60 đặc trưng) · Truy vết 2 vòng",
             "features_count": len(FEATURE_NAMES),
             "test_f1_pct": round(xgb_f1.get("f1_score", 0.7650) * 100, 1),
             "test_precision_pct": round(xgb_f1.get("precision_pct", 90.39), 1),
@@ -158,7 +158,7 @@ class BatchEODEngine:
             "composite_score": xgb_f1.get("COMPOSITE_SCORE_100", 75.78),
             "kaggle_ensemble_note": "Ensemble 55% XGB + 45% CB (Kaggle): F1 81,8% · Prec 93,9%",
             "thresholds": {
-                "F1": {"th_seed": 0.6491, "th_low": 0.35, "label": "Graph 2-Pass F1 (th_seed=0,649 / th_low=0,35)"},
+                "F1": {"th_seed": 0.6491, "th_low": 0.35, "label": "Truy vết 2 vòng (Ngưỡng chính 0,649 / Liên đới 0,35)"},
             },
         }
 
@@ -558,7 +558,7 @@ class BatchEODEngine:
             if not reasons:
                 reasons.append("Tín hiệu tổ hợp đồ thị 2-Pass & phương sai thời gian bất thường")
 
-            stage = "Seed V1" if seed_mask[i] else "Graph 2-Pass V2"
+            stage = "Phát hiện trực tiếp" if seed_mask[i] else "Mở rộng liên đới"
             alerts.append({
                 "index": i,
                 "tx_id": r["tx_id"],
@@ -576,7 +576,7 @@ class BatchEODEngine:
                 "channel": r["pay_fmt"],
                 "risk_score": round(float(probs[i]), 4),
                 "stage": stage,
-                "severity": "Rủi ro cao" if probs[i] >= 0.75 else ("Cảnh báo" if probs[i] >= 0.45 else "Mở rộng 2-Pass"),
+                "severity": "Rủi ro cao" if probs[i] >= 0.75 else ("Cảnh báo" if probs[i] >= 0.45 else "Liên đới"),
                 "reasons": reasons[:3],
                 "ground_truth": r["ground_truth"],
             })
@@ -639,7 +639,7 @@ class BatchEODEngine:
             total_vnd = sum(tx["amount_vnd"] for tx in comp_txs)
             total_usd = sum(tx["amount_usd"] for tx in comp_txs)
             max_score = max(tx["risk_score"] for tx in comp_txs)
-            seed_cnt = sum(1 for tx in comp_txs if tx["stage"] == "Seed V1")
+            seed_cnt = sum(1 for tx in comp_txs if tx["stage"] == "Phát hiện trực tiếp")
             v2_cnt = len(comp_txs) - seed_cnt
 
             # Build Cytoscape elements for this ring
@@ -790,12 +790,12 @@ class BatchEODEngine:
                 recommendations.append({
                     "id": "inspect_v2",
                     "action": "filter_alerts",
-                    "target": "Graph 2-Pass V2",
+                    "target": "Mở rộng liên đới",
                     "icon": "imgContainer22.svg",
                     "highlighted": False,
-                    "title": f"Soi +{int(exp_mask.sum())} nhánh Graph 2-Pass",
+                    "title": f"Soi +{int(exp_mask.sum())} giao dịch liên đới",
                     "desc": (
-                        f"Xem riêng {int(exp_mask.sum())} giao dịch ngụy trang được Vòng 2 mở rộng "
+                        f"Xem riêng {int(exp_mask.sum())} giao dịch ngụy trang được truy vết mở rộng "
                         f"quanh các tài khoản dính chàm trong lô {filename}."
                     ),
                 })
@@ -903,7 +903,7 @@ class BatchEODEngine:
                     "channel": raw_rows[i]["pay_fmt"],
                     "risk_score": round(float(probs[i]), 4),
                     "flagged": bool(flagged_mask[i]),
-                    "stage": "Seed V1" if seed_mask[i] else ("Graph 2-Pass V2" if exp_mask[i] else "An toàn"),
+                    "stage": "Phát hiện trực tiếp" if seed_mask[i] else ("Mở rộng liên đới" if exp_mask[i] else "An toàn"),
                 }
                 for i in np.argsort(-probs)[:120]
             ],

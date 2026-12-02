@@ -121,14 +121,14 @@
       document.getElementById("hero-ring-meta").textContent =
         `${topRing.account_count} tài khoản trung gian · ${topRing.tx_count} giao dịch · Tổng ${fmtVndShort(topRing.total_vnd)}`;
       document.getElementById("hero-ring-stage").textContent =
-        `${topRing.seed_count} Seed V1 + ${topRing.expanded_count} mở rộng 2-Pass · Risk ${topRing.max_risk.toFixed(2)}`;
+        `${topRing.seed_count} trực tiếp + ${topRing.expanded_count} liên đới · Risk ${topRing.max_risk.toFixed(2)}`;
       const badge = document.getElementById("hero-ring-badge");
       badge.className = `status-pill ${isFrozen ? "mint" : "danger"}`;
       badge.innerHTML = `<span class="dot"></span><span>${isFrozen ? "Đã khoanh vùng" : topRing.severity}</span>`;
     } else {
       document.getElementById("hero-ring-title").textContent = "Chưa ghi nhận ổ rửa tiền vượt ngưỡng";
       document.getElementById("hero-ring-meta").textContent = "Toàn bộ lô giao dịch nằm trong vùng an toàn.";
-      document.getElementById("hero-ring-stage").textContent = "0 Seed V1 · 0 Graph 2-Pass";
+      document.getElementById("hero-ring-stage").textContent = "0 trực tiếp · 0 liên đới";
       const badge = document.getElementById("hero-ring-badge");
       badge.className = "status-pill mint";
       badge.innerHTML = `<span class="dot"></span><span>An toàn</span>`;
@@ -138,7 +138,7 @@
     document.getElementById("kpi-total-tx").textContent = fmtInt(s.total_transactions);
     document.getElementById("kpi-latency").textContent = `Quét xong trong ${d.latency_ms} ms`;
     document.getElementById("kpi-flagged").textContent = fmtInt(s.flagged_count);
-    document.getElementById("kpi-stage-split").textContent = `${s.seed_v1_count} Seed V1 + ${s.expanded_v2_count} Graph V2`;
+    document.getElementById("kpi-stage-split").textContent = `${s.seed_v1_count} trực tiếp + ${s.expanded_v2_count} liên đới`;
     document.getElementById("kpi-rings").textContent = fmtInt(s.ring_count);
     document.getElementById("kpi-clean-pct").textContent = `${s.clean_pass_pct}% giao dịch sạch`;
     document.getElementById("kpi-risk-vnd").textContent = fmtVndShort(s.total_risk_vnd);
@@ -260,7 +260,7 @@
     if (!d) return;
     const q = state.searchQuery.toLowerCase();
     let list = d.alerts || [];
-    if (state.stageFilter === "Seed V1" || state.stageFilter === "Graph 2-Pass V2") {
+    if (state.stageFilter === "Phát hiện trực tiếp" || state.stageFilter === "Mở rộng liên đới") {
       list = list.filter((a) => a.stage === state.stageFilter);
     } else if (state.stageFilter === "SUB400") {
       list = list.filter((a) => a.amount_vnd < 400_000_000);
@@ -281,7 +281,7 @@
     const tbody = document.getElementById("alerts-tbody");
     tbody.innerHTML = list
       .map((a) => {
-        const pillCls = a.stage === "Seed V1" ? "danger" : "warning";
+        const pillCls = a.stage === "Phát hiện trực tiếp" ? "danger" : "warning";
         return `
         <tr data-open-ring="${esc(a.ring_id)}">
           <th>${esc(a.tx_id)}</th>
@@ -309,7 +309,7 @@
     }
     document.getElementById("flow-tbody").innerHTML = list
       .map((t) => {
-        const pill = t.stage === "Seed V1" ? "danger" : t.stage === "Graph 2-Pass V2" ? "warning" : "mint";
+        const pill = t.stage === "Phát hiện trực tiếp" ? "danger" : t.stage === "Mở rộng liên đới" ? "warning" : "mint";
         return `
         <tr>
           <th>${esc(t.tx_id)}</th>
@@ -355,7 +355,7 @@
       <div class="model-kv-list">
         <div class="model-kv"><span class="k">Mô hình đường dây</span><span class="v">${esc(ring.topology)}</span></div>
         <div class="model-kv"><span class="k">Tài khoản liên quan</span><span class="v">${ring.account_count}</span></div>
-        <div class="model-kv"><span class="k">Seed V1 / Graph V2</span><span class="v teal">${ring.seed_count} / +${ring.expanded_count}</span></div>
+        <div class="model-kv"><span class="k">Trực tiếp / Liên đới</span><span class="v teal">${ring.seed_count} / +${ring.expanded_count}</span></div>
         <div class="model-kv"><span class="k">Tổng dòng tiền</span><span class="v">${esc(fmtVndShort(ring.total_vnd))}</span></div>
         <div class="model-kv"><span class="k">Điểm rủi ro đỉnh</span><span class="v" style="color:var(--danger)">${ring.max_risk.toFixed(4)}</span></div>
       </div>
