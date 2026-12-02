@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Mulish:wght@600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=3" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
@@ -329,6 +329,8 @@
           </div>
           <div class="filter-row">
             <button type="button" class="btn-secondary" id="btn-graph-relayout">Sắp lại đồ thị</button>
+            <button type="button" class="btn-secondary" id="btn-memgraph-sync">Đồng bộ Memgraph</button>
+            <button type="button" class="btn-secondary" id="btn-memgraph-lab">Memgraph Lab &amp; Cypher</button>
             <button type="button" class="btn-secondary" id="btn-graph-freeze">Khoanh vùng cụm này</button>
             <button type="button" class="btn-primary" id="btn-graph-str">Xuất STR cụm này</button>
           </div>
@@ -440,9 +442,23 @@
     </div>
   </dialog>
 
+  <!-- Native Modal <dialog> for Memgraph Lab & Cypher Queries -->
+  <dialog id="memgraph-dialog" class="app-dialog" style="max-width:680px;" closedby="any" aria-labelledby="mg-dialog-title">
+    <div class="dialog-head">
+      <h1 id="mg-dialog-title">Memgraph &amp; Memgraph Lab Integration</h1>
+      <button type="button" class="btn-secondary" id="mg-dialog-close">Đóng</button>
+    </div>
+    <div class="dialog-body" id="mg-dialog-body">Đang tải cấu hình Memgraph...</div>
+    <div class="dialog-foot">
+      <button type="button" class="btn-secondary" id="mg-copy-import">Copy Script Import (.cypher)</button>
+      <a class="btn-primary" id="mg-open-lab-link" href="http://localhost:3000" target="_blank" rel="noopener" style="text-decoration:none;">Mở Memgraph Lab (:3000) ↗</a>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/graph_view.js?v=3"></script>
-  <script src="/app.js?v=3"></script>
+  <script src="/assets/g6.min.js"></script>
+  <script src="/graph_view.js?v=5"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

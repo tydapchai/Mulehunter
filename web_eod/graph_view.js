@@ -1,4 +1,7 @@
-/* MuleHunter EOD — High-Craft Interactive AML Flow Graph (Card-Nodes + Layered DAG / Radial + Path Highlight + Playback) */
+/* MuleHunter EOD — Official AntV G6 v5 Interactive AML Graph Engine
+ * Uses window.G6.Graph with HTML Bank-Card Nodes, Dagre/Concentric/D3-Force layouts,
+ * Minimap + Grid-Line plugins, Hover-Activate 1-hop highlighting, and EOD Time-Playback.
+ */
 window.MuleFlowGraph = (() => {
   const BANK_COLORS = {
     MoMo: { bg: "#FCE7F3", fg: "#A50064", dot: "#D82D8B" },
@@ -28,7 +31,7 @@ window.MuleFlowGraph = (() => {
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;");
 
-  class FlowGraphInstance {
+  class AntVG6FlowInstance {
     constructor(container, { onSelectNode, onSelectEdge, onSelectOverview }) {
       this.container = container;
       this.onSelectNode = onSelectNode;
@@ -36,41 +39,28 @@ window.MuleFlowGraph = (() => {
       this.onSelectOverview = onSelectOverview;
 
       this.ring = null;
-      this.layoutMode = "layered"; // "layered" | "radial"
-      this.scale = 1;
-      this.tx = 40;
-      this.ty = 36;
-      this.positions = new Map();
-      this.selectedNodeId = null;
-      this.selectedEdgeId = null;
-      this.hoveredNodeId = null;
+      this.layoutMode = "antv-dagre"; // "antv-dagre" | "concentric" | "d3-force"
+      this.graph = null;
       this.visibleEdgeCount = 9999;
       this.playTimer = null;
-
-      this.isPanning = false;
-      this.panStart = { x: 0, y: 0, tx: 0, ty: 0 };
-      this.dragNode = null;
+      this._buildSeq = 0;
 
       this._buildShell();
-      this._bindViewportEvents();
     }
 
     _buildShell() {
       this.container.innerHTML = `
         <div class="fg-root">
-          <div class="fg-stage" id="fg-stage">
-            <div class="fg-world" id="fg-world">
-              <svg class="fg-svg" id="fg-svg" xmlns="http://www.w3.org/2000/svg"></svg>
-              <div class="fg-nodes" id="fg-nodes"></div>
-            </div>
-          </div>
+          <div class="g6-mount" id="g6-mount"></div>
 
-          <!-- Top-left Floating Layout & Legend Pill -->
+          <!-- Top-left AntV G6 Layout Switcher + Engine Pill -->
           <div class="fg-float-tl">
-            <div class="fg-seg" role="group" aria-label="Kiểu bố cục đồ thị">
-              <button type="button" class="fg-seg-btn active" data-fg-layout="layered">Luồng Trái → Phải</button>
-              <button type="button" class="fg-seg-btn" data-fg-layout="radial">Mạng lưới Hub</button>
+            <div class="fg-seg" role="group" aria-label="Bố cục AntV G6">
+              <button type="button" class="fg-seg-btn active" data-g6-layout="antv-dagre">Dagre Trái → Phải</button>
+              <button type="button" class="fg-seg-btn" data-g6-layout="concentric">Đồng tâm Hub</button>
+              <button type="button" class="fg-seg-btn" data-g6-layout="d3-force">Lực đồ thị</button>
             </div>
+            <span class="g6-engine-tag mono">AntV G6 v5</span>
           </div>
 
           <!-- Bottom-left Playback Scrubber -->
@@ -80,8 +70,8 @@ window.MuleFlowGraph = (() => {
             <span class="mono fg-time-readout" id="fg-time-readout">0 / 0</span>
           </div>
 
-          <!-- Bottom-right Zoom Controls -->
-          <div class="fg-float-br">
+          <!-- Bottom-right Zoom Controls (positioned left of G6 Minimap) -->
+          <div class="fg-float-br g6-zoom-bar">
             <button type="button" class="fg-zoom-btn" id="fg-zoom-out" aria-label="Thu nhỏ">−</button>
             <span class="mono fg-zoom-val" id="fg-zoom-val">100%</span>
             <button type="button" class="fg-zoom-btn" id="fg-zoom-in" aria-label="Phóng to">+</button>
@@ -90,36 +80,45 @@ window.MuleFlowGraph = (() => {
         </div>
       `;
 
-      this.stage = this.container.querySelector("#fg-stage");
-      this.world = this.container.querySelector("#fg-world");
-      this.svg = this.container.querySelector("#fg-svg");
-      this.nodesLayer = this.container.querySelector("#fg-nodes");
+      this.mountEl = this.container.querySelector("#g6-mount");
       this.slider = this.container.querySelector("#fg-time-slider");
       this.readout = this.container.querySelector("#fg-time-readout");
       this.playBtn = this.container.querySelector("#fg-play-btn");
       this.zoomVal = this.container.querySelector("#fg-zoom-val");
 
-      this.container.querySelectorAll("[data-fg-layout]").forEach((btn) => {
+      this.container.querySelectorAll("[data-g6-layout]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          this.layoutMode = btn.dataset.fgLayout;
-          this.container.querySelectorAll("[data-fg-layout]").forEach((b) =>
-            b.classList.toggle("active", b.dataset.fgLayout === this.layoutMode)
+          this.layoutMode = btn.dataset.g6Layout;
+          this.container.querySelectorAll("[data-g6-layout]").forEach((b) =>
+            b.classList.toggle("active", b.dataset.g6Layout === this.layoutMode)
           );
-          this._computeLayout();
-          this._render();
-          this.fitToView();
+          this._rebuildGraph();
         });
       });
 
-      this.container.querySelector("#fg-zoom-in").addEventListener("click", () => this.zoomBy(1.18));
-      this.container.querySelector("#fg-zoom-out").addEventListener("click", () => this.zoomBy(1 / 1.18));
-      this.container.querySelector("#fg-zoom-fit").addEventListener("click", () => this.fitToView());
+      this.container.querySelector("#fg-zoom-in").addEventListener("click", async () => {
+        if (!this.graph) return;
+        const z = Math.min(2.2, (this.graph.getZoom() || 1) * 1.2);
+        await this.graph.zoomTo(z, { duration: 150 });
+        this._syncZoomLabel();
+      });
+      this.container.querySelector("#fg-zoom-out").addEventListener("click", async () => {
+        if (!this.graph) return;
+        const z = Math.max(0.25, (this.graph.getZoom() || 1) / 1.2);
+        await this.graph.zoomTo(z, { duration: 150 });
+        this._syncZoomLabel();
+      });
+      this.container.querySelector("#fg-zoom-fit").addEventListener("click", async () => {
+        if (!this.graph) return;
+        await this.graph.fitView({ padding: [56, 40, 66, 40] }, { duration: 180 });
+        this._syncZoomLabel();
+      });
 
       this.slider.addEventListener("input", () => {
         this._stopPlay();
         this.visibleEdgeCount = Number(this.slider.value);
         this._updatePlaybackUI();
-        this._render();
+        this._applyTimeVisibility();
       });
 
       this.playBtn.addEventListener("click", () => {
@@ -132,7 +131,7 @@ window.MuleFlowGraph = (() => {
         if (this.visibleEdgeCount >= total) this.visibleEdgeCount = 1;
         this.playBtn.textContent = "⏸ Dừng";
         this._updatePlaybackUI();
-        this._render();
+        this._applyTimeVisibility();
         this.playTimer = setInterval(() => {
           if (this.visibleEdgeCount >= total) {
             this._stopPlay();
@@ -140,9 +139,15 @@ window.MuleFlowGraph = (() => {
           }
           this.visibleEdgeCount += 1;
           this._updatePlaybackUI();
-          this._render();
-        }, 550);
+          this._applyTimeVisibility();
+        }, 500);
       });
+    }
+
+    _syncZoomLabel() {
+      if (!this.graph || !this.zoomVal) return;
+      const z = this.graph.getZoom();
+      this.zoomVal.textContent = `${Math.round((z || 1) * 100)}%`;
     }
 
     _stopPlay() {
@@ -162,431 +167,306 @@ window.MuleFlowGraph = (() => {
       this.readout.textContent = `${cur}/${total}${ts ? " · " + ts : ""}`;
     }
 
-    _bindViewportEvents() {
-      this.stage.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        const rect = this.stage.getBoundingClientRect();
-        const cx = e.clientX - rect.left;
-        const cy = e.clientY - rect.top;
-        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-        this.zoomAt(factor, cx, cy);
-      }, { passive: false });
+    _buildG6Data() {
+      const ring = this.ring;
+      if (!ring) return { nodes: [], edges: [] };
 
-      this.stage.addEventListener("pointerdown", (e) => {
-        if (e.target.closest(".fg-node") || e.target.closest(".fg-edge-hit")) return;
-        this.isPanning = true;
-        this.stage.classList.add("panning");
-        this.panStart = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty };
-        if (this.selectedNodeId || this.selectedEdgeId) {
-          this.selectedNodeId = null;
-          this.selectedEdgeId = null;
-          this._render();
-          this.onSelectOverview?.(this.ring);
+      const nodes = ring.nodes.map((n) => ({
+        id: n.id,
+        data: {
+          ...n,
+          degree: (n.in_deg || 0) + (n.out_deg || 0),
+        },
+      }));
+
+      // Deduplicate parallel edges slightly by adding unique id & curveOffset
+      const pairCount = new Map();
+      ring.edges.forEach((e) => {
+        const k = `${e.source}__${e.target}`;
+        pairCount.set(k, (pairCount.get(k) || 0) + 1);
+      });
+      const pairSeen = new Map();
+
+      const edges = ring.edges.map((e, idx) => {
+        const k = `${e.source}__${e.target}`;
+        const cur = pairSeen.get(k) || 0;
+        pairSeen.set(k, cur + 1);
+        const tot = pairCount.get(k) || 1;
+        return {
+          id: e.id || `edge-${idx}`,
+          source: e.source,
+          target: e.target,
+          data: {
+            ...e,
+            orderIdx: idx,
+            curveOffset: (cur - (tot - 1) / 2) * 28,
+            shortAmt: fmtVnd(e.amount_vnd),
+          },
+        };
+      });
+
+      return { nodes, edges };
+    }
+
+    _getLayoutConfig() {
+      if (this.layoutMode === "concentric") {
+        return {
+          type: "concentric",
+          preventOverlap: true,
+          nodeSize: [164, 58],
+          minNodeSpacing: 22,
+          sortBy: "degree",
+          equidistant: false,
+        };
+      }
+      if (this.layoutMode === "d3-force") {
+        return {
+          type: "d3-force",
+          preventOverlap: true,
+          collide: { radius: 88, strength: 0.9 },
+          manyBody: { strength: -420 },
+          link: { distance: 185 },
+        };
+      }
+      // Compact AntV Dagre Left -> Right flow (tight vertical nodesep so 31-node rings fit crisp & big!)
+      return {
+        type: "antv-dagre",
+        rankdir: "LR",
+        align: "UL",
+        nodesep: 10,
+        ranksep: 66,
+        controlPoints: true,
+      };
+    }
+
+    async _rebuildGraph() {
+      if (!this.ring || !window.G6) return;
+      const mySeq = ++this._buildSeq;
+      if (this.graph) {
+        const oldGraph = this.graph;
+        this.graph = null;
+        try { await oldGraph.destroy(); } catch (_) {}
+      }
+      if (mySeq !== this._buildSeq) return;
+      this.mountEl.innerHTML = "";
+
+      const rect = this.mountEl.getBoundingClientRect();
+      const width = Math.max(520, Math.floor(rect.width || 680));
+      const height = Math.max(520, Math.floor(rect.height || 560));
+
+      const data = this._buildG6Data();
+      const isHorizontal = this.layoutMode === "antv-dagre";
+
+      const graph = new window.G6.Graph({
+        container: this.mountEl,
+        width,
+        height,
+        autoFit: {
+          type: "view",
+          options: { when: "always", direction: "both" },
+          animation: false,
+        },
+        padding: [52, 28, 56, 28],
+        data,
+        node: {
+          type: "html",
+          style: {
+            size: [158, 54],
+            dx: -79,
+            dy: -27,
+            innerHTML: (d) => {
+              const nd = d.data || {};
+              const bs = getBankStyle(nd.bank);
+              const isHigh = Number(nd.risk || 0) >= 0.75;
+              const acc = String(nd.account || "");
+              const shortAcc = acc.length > 9 ? `${acc.slice(0, 4)}…${acc.slice(-3)}` : acc;
+              return `
+                <div class="g6-card ${isHigh ? "is-high" : ""}">
+                  <div class="g6-card-top">
+                    <span class="fg-bank-pill" style="background:${bs.bg};color:${bs.fg};">
+                      <i style="background:${bs.dot}"></i>${esc(nd.bank)}
+                    </span>
+                    <span class="fg-risk-pill ${isHigh ? "high" : "mid"} mono">${Number(nd.risk || 0).toFixed(2)}</span>
+                  </div>
+                  <div class="g6-card-foot">
+                    <span class="g6-card-acc mono">${esc(shortAcc)}</span>
+                    <span class="mono">↓${nd.in_deg || 0} ↑${nd.out_deg || 0}</span>
+                  </div>
+                </div>
+              `;
+            },
+          },
+          state: {
+            active: { opacity: 1 },
+            selected: { opacity: 1 },
+            inactive: { opacity: 0.24 },
+          },
+        },
+        edge: {
+          type: isHorizontal ? "cubic-horizontal" : "quadratic",
+          style: {
+            stroke: (d) => (d.data?.stage === "Seed V1" ? "#00685F" : "#D97706"),
+            lineWidth: (d) => (d.data?.stage === "Seed V1" ? 2.2 : 1.8),
+            lineDash: (d) => (d.data?.stage === "Seed V1" ? undefined : [6, 4]),
+            curveOffset: (d) => d.data?.curveOffset || 0,
+            endArrow: true,
+            endArrowType: "triangle",
+            endArrowSize: 7,
+            opacity: 0.86,
+            labelText: (d) => (data.edges.length <= 12 ? d.data?.shortAmt || "" : ""),
+            labelFontSize: 10,
+            labelFontFamily: "Spline Sans Mono, monospace",
+            labelFill: "#181C1C",
+            labelBackground: true,
+            labelBackgroundFill: "#FFFFFF",
+            labelBackgroundStroke: "#DFE3E1",
+            labelBackgroundRadius: 6,
+            labelPadding: [2, 5],
+          },
+          state: {
+            active: {
+              stroke: "#BF0715",
+              lineWidth: 3,
+              opacity: 1,
+              labelText: (d) => d.data?.shortAmt || "",
+              labelBackgroundStroke: "#BF0715",
+            },
+            selected: {
+              stroke: "#BF0715",
+              lineWidth: 3.2,
+              opacity: 1,
+              labelText: (d) => d.data?.shortAmt || "",
+              labelFill: "#FFFFFF",
+              labelBackgroundFill: "#BF0715",
+              labelBackgroundStroke: "#BF0715",
+            },
+            inactive: { opacity: 0.14 },
+          },
+        },
+        layout: this._getLayoutConfig(),
+        behaviors: [
+          "drag-canvas",
+          "zoom-canvas",
+          "drag-element",
+          {
+            type: "hover-activate",
+            degree: 1,
+            state: "active",
+            inactiveState: "inactive",
+          },
+          {
+            type: "click-select",
+            degree: 1,
+            state: "selected",
+            neighborState: "active",
+            unselectedState: "inactive",
+          },
+        ],
+        plugins: [
+          {
+            type: "grid-line",
+            size: 24,
+            stroke: "#EEF2F0",
+            border: false,
+          },
+          {
+            type: "minimap",
+            size: [132, 82],
+            position: "right-top",
+            padding: 6,
+          },
+        ],
+      });
+
+      this.graph = graph;
+
+      graph.on("node:click", (evt) => {
+        const id = evt.target?.id;
+        const node = this.ring.nodes.find((x) => x.id === id);
+        if (node) this.onSelectNode?.(node, this.ring);
+      });
+
+      graph.on("edge:click", (evt) => {
+        const id = evt.target?.id;
+        const edge = this.ring.edges.find((x) => x.id === id);
+        if (edge) this.onSelectEdge?.(edge, this.ring);
+      });
+
+      graph.on("canvas:click", () => {
+        this.onSelectOverview?.(this.ring);
+      });
+
+      graph.on("aftertransform", () => {
+        if (this.graph === graph) this._syncZoomLabel();
+      });
+
+      try {
+        await graph.render();
+      } catch (_) {
+        return;
+      }
+      if (mySeq !== this._buildSeq || this.graph !== graph) {
+        try { await graph.destroy(); } catch (_) {}
+        return;
+      }
+      this._syncZoomLabel();
+      await this._applyTimeVisibility();
+    }
+
+    async _applyTimeVisibility() {
+      if (!this.graph || !this.ring) return;
+      const total = this.ring.edges.length;
+      const limit = Math.min(this.visibleEdgeCount, total);
+      const visibleEdges = new Set();
+      const visibleNodes = new Set();
+
+      this.ring.edges.forEach((e, idx) => {
+        if (idx < limit) {
+          visibleEdges.add(e.id);
+          visibleNodes.add(e.source);
+          visibleNodes.add(e.target);
         }
       });
 
-      window.addEventListener("pointermove", (e) => {
-        if (this.dragNode) {
-          const dx = (e.clientX - this.dragNode.startX) / this.scale;
-          const dy = (e.clientY - this.dragNode.startY) / this.scale;
-          this.positions.set(this.dragNode.id, {
-            x: this.dragNode.origX + dx,
-            y: this.dragNode.origY + dy,
-          });
-          this._render();
-          return;
-        }
-        if (!this.isPanning) return;
-        this.tx = this.panStart.tx + (e.clientX - this.panStart.x);
-        this.ty = this.panStart.ty + (e.clientY - this.panStart.y);
-        this._applyTransform();
+      const showIds = [];
+      const hideIds = [];
+      this.ring.edges.forEach((e) => {
+        if (visibleEdges.has(e.id)) showIds.push(e.id);
+        else hideIds.push(e.id);
+      });
+      this.ring.nodes.forEach((n) => {
+        if (limit === total || visibleNodes.has(n.id)) showIds.push(n.id);
+        else hideIds.push(n.id);
       });
 
-      window.addEventListener("pointerup", () => {
-        this.isPanning = false;
-        this.dragNode = null;
-        this.stage?.classList.remove("panning");
-      });
+      try {
+        if (showIds.length) await this.graph.showElement(showIds, false);
+        if (hideIds.length) await this.graph.hideElement(hideIds, false);
+      } catch (_) {}
     }
 
     setRing(ring) {
       this._stopPlay();
       this.ring = ring;
-      this.selectedNodeId = null;
-      this.selectedEdgeId = null;
-      this.hoveredNodeId = null;
       this.visibleEdgeCount = ring?.edges?.length || 0;
       this._updatePlaybackUI();
-      this._computeLayout();
-      this._render();
-      requestAnimationFrame(() => this.fitToView());
-    }
-
-    _computeLayout() {
-      this.positions.clear();
-      if (!this.ring || !this.ring.nodes?.length) return;
-      const nodes = this.ring.nodes;
-      const edges = this.ring.edges;
-      const NODE_W = 196;
-      const NODE_H = 74;
-
-      if (this.layoutMode === "radial") {
-        // Put highest-degree Hub(s) in the center, others on clean concentric rings
-        const sorted = [...nodes].sort((a, b) => (b.in_deg + b.out_deg) - (a.in_deg + a.out_deg));
-        const hubCount = sorted.length >= 8 ? Math.min(2, sorted.filter((n) => n.in_deg + n.out_deg >= 3).length || 1) : 1;
-        const hubs = sorted.slice(0, hubCount);
-        const outer = sorted.slice(hubCount);
-
-        hubs.forEach((h, i) => {
-          const offset = hubs.length === 1 ? 0 : (i === 0 ? -130 : 130);
-          this.positions.set(h.id, { x: offset, y: 0 });
-        });
-
-        const ring1Cap = Math.min(outer.length, 10);
-        const r1 = Math.max(260, ring1Cap * 38);
-        outer.slice(0, ring1Cap).forEach((n, i) => {
-          const ang = (2 * Math.PI * i) / Math.max(1, ring1Cap) - Math.PI / 2;
-          this.positions.set(n.id, { x: Math.cos(ang) * r1, y: Math.sin(ang) * r1 * 0.72 });
-        });
-
-        const rest = outer.slice(ring1Cap);
-        if (rest.length) {
-          const r2 = r1 + 250;
-          rest.forEach((n, i) => {
-            const ang = (2 * Math.PI * i) / rest.length - Math.PI / 2 + 0.15;
-            this.positions.set(n.id, { x: Math.cos(ang) * r2, y: Math.sin(ang) * r2 * 0.72 });
-          });
-        }
-        return;
-      }
-
-      // Layered Left -> Right Flow Columns (Source -> Mule Hubs -> Collectors)
-      // Guarantee ZERO overlap with clean column & row coordinates
-      const colOf = new Map();
-      nodes.forEach((n) => {
-        if (n.in_deg === 0 && n.out_deg > 0) colOf.set(n.id, 0);
-        else if (n.in_deg > 0 && n.out_deg > 0) colOf.set(n.id, 1);
-        else colOf.set(n.id, 2);
-      });
-
-      // Refine intermediate hubs into col 1 vs col 2 if chains exist
-      for (let pass = 0; pass < 3; pass++) {
-        edges.forEach((e) => {
-          const cs = colOf.get(e.source) ?? 0;
-          const ct = colOf.get(e.target) ?? 2;
-          if (ct <= cs && ct < 3) {
-            colOf.set(e.target, Math.min(3, cs + 1));
-          }
-        });
-      }
-
-      const buckets = new Map();
-      nodes.forEach((n) => {
-        const c = colOf.get(n.id) ?? 1;
-        if (!buckets.has(c)) buckets.set(c, []);
-        buckets.get(c).push(n);
-      });
-
-      // Sort nodes inside each column by risk & degree for tidy visual balance
-      const cols = [...buckets.keys()].sort((a, b) => a - b);
-      const COL_GAP = NODE_W + 130;
-      const ROW_GAP = NODE_H + 26;
-
-      // If a single column has > 8 nodes, wrap cleanly into 2 tidy sub-columns
-      let xCursor = 0;
-      cols.forEach((c) => {
-        const list = buckets.get(c).sort((a, b) => (b.in_deg + b.out_deg) - (a.in_deg + a.out_deg) || b.risk - a.risk);
-        const maxPerCol = 8;
-        const subCols = Math.ceil(list.length / maxPerCol);
-        for (let sc = 0; sc < subCols; sc++) {
-          const slice = list.slice(sc * maxPerCol, (sc + 1) * maxPerCol);
-          const totalH = (slice.length - 1) * ROW_GAP;
-          slice.forEach((n, idx) => {
-            this.positions.set(n.id, {
-              x: xCursor + sc * (NODE_W + 52),
-              y: idx * ROW_GAP - totalH / 2,
-            });
-          });
-        }
-        xCursor += (subCols - 1) * (NODE_W + 52) + COL_GAP;
-      });
-    }
-
-    _applyTransform() {
-      this.world.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.scale})`;
-      this.zoomVal.textContent = `${Math.round(this.scale * 100)}%`;
-    }
-
-    zoomBy(factor) {
-      const rect = this.stage.getBoundingClientRect();
-      this.zoomAt(factor, rect.width / 2, rect.height / 2);
-    }
-
-    zoomAt(factor, cx, cy) {
-      const next = Math.max(0.28, Math.min(2.0, this.scale * factor));
-      const ratio = next / this.scale;
-      this.tx = cx - (cx - this.tx) * ratio;
-      this.ty = cy - (cy - this.ty) * ratio;
-      this.scale = next;
-      this._applyTransform();
-    }
-
-    fitToView() {
-      if (!this.positions.size) return;
-      const rect = this.stage.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const p of this.positions.values()) {
-        minX = Math.min(minX, p.x);
-        maxX = Math.max(maxX, p.x + 196);
-        minY = Math.min(minY, p.y);
-        maxY = Math.max(maxY, p.y + 74);
-      }
-      const pad = 54;
-      const bw = Math.max(200, maxX - minX);
-      const bh = Math.max(120, maxY - minY);
-      const scale = Math.min(1.05, Math.min((rect.width - pad * 2) / bw, (rect.height - pad * 2) / bh));
-      this.scale = Math.max(0.32, scale);
-      this.tx = (rect.width - bw * this.scale) / 2 - minX * this.scale;
-      this.ty = (rect.height - bh * this.scale) / 2 - minY * this.scale;
-      this._applyTransform();
-    }
-
-    _render() {
-      if (!this.ring) return;
-      const NODE_W = 196;
-      const NODE_H = 74;
-      const activeEdges = this.ring.edges.slice(0, this.visibleEdgeCount);
-
-      // Compute connected highlight sets for focus mode
-      const focusNode = this.selectedNodeId || this.hoveredNodeId;
-      const connectedNodes = new Set();
-      const connectedEdges = new Set();
-      if (focusNode) {
-        connectedNodes.add(focusNode);
-        activeEdges.forEach((e) => {
-          if (e.source === focusNode || e.target === focusNode) {
-            connectedNodes.add(e.source);
-            connectedNodes.add(e.target);
-            connectedEdges.add(e.id);
-          }
-        });
-      } else if (this.selectedEdgeId) {
-        const se = activeEdges.find((e) => e.id === this.selectedEdgeId);
-        if (se) {
-          connectedNodes.add(se.source);
-          connectedNodes.add(se.target);
-          connectedEdges.add(se.id);
-        }
-      }
-      const hasFocus = Boolean(focusNode || this.selectedEdgeId);
-
-      // Bounding box for SVG canvas
-      let minX = -400, minY = -400, maxX = 1600, maxY = 1200;
-      for (const p of this.positions.values()) {
-        minX = Math.min(minX, p.x - 200);
-        minY = Math.min(minY, p.y - 200);
-        maxX = Math.max(maxX, p.x + 420);
-        maxY = Math.max(maxY, p.y + 300);
-      }
-      const svgW = maxX - minX;
-      const svgH = maxY - minY;
-      this.svg.setAttribute("width", String(svgW));
-      this.svg.setAttribute("height", String(svgH));
-      this.svg.setAttribute("viewBox", `${minX} ${minY} ${svgW} ${svgH}`);
-      this.svg.style.left = `${minX}px`;
-      this.svg.style.top = `${minY}px`;
-
-      // Draw smooth cubic Bézier curves + clean hover/selected amount pills
-      const defs = `
-        <defs>
-          <marker id="fg-arrow-seed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#00685F" />
-          </marker>
-          <marker id="fg-arrow-v2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D97706" />
-          </marker>
-          <marker id="fg-arrow-hot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#BF0715" />
-          </marker>
-        </defs>
-      `;
-
-      // Group parallel edges between same pair so curves fan nicely
-      const pairTotals = new Map();
-      activeEdges.forEach((e) => {
-        const key = `${e.source}__${e.target}`;
-        pairTotals.set(key, (pairTotals.get(key) || 0) + 1);
-      });
-      const pairIdx = new Map();
-
-      let edgePaths = "";
-      let edgeLabels = "";
-
-      activeEdges.forEach((e, idx) => {
-        const ps = this.positions.get(e.source);
-        const pt = this.positions.get(e.target);
-        if (!ps || !pt) return;
-
-        const key = `${e.source}__${e.target}`;
-        const k = pairIdx.get(key) || 0;
-        pairIdx.set(key, k + 1);
-        const tot = pairTotals.get(key) || 1;
-        const spread = (k - (tot - 1) / 2) * 28;
-
-        // Smart anchor ports (left/right when horizontal, top/bottom when stacked)
-        const dx = pt.x - ps.x;
-        const dy = pt.y - ps.y;
-        let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
-        if (Math.abs(dx) >= 80) {
-          const right = dx > 0;
-          x1 = right ? ps.x + NODE_W : ps.x;
-          y1 = ps.y + NODE_H / 2;
-          x2 = right ? pt.x - 4 : pt.x + NODE_W + 4;
-          y2 = pt.y + NODE_H / 2;
-          const bend = Math.max(55, Math.abs(x2 - x1) * 0.42);
-          cx1 = right ? x1 + bend : x1 - bend;
-          cy1 = y1 + spread;
-          cx2 = right ? x2 - bend : x2 + bend;
-          cy2 = y2 + spread;
-        } else {
-          const down = dy >= 0;
-          x1 = ps.x + NODE_W / 2;
-          y1 = down ? ps.y + NODE_H : ps.y;
-          x2 = pt.x + NODE_W / 2;
-          y2 = down ? pt.y - 4 : pt.y + NODE_H + 4;
-          cx1 = x1 + 48 + spread;
-          cy1 = (y1 + y2) / 2;
-          cx2 = x2 + 48 + spread;
-          cy2 = (y1 + y2) / 2;
-        }
-
-        const pathD = `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;
-        const isSeed = e.stage === "Seed V1";
-        const isSel = e.id === this.selectedEdgeId;
-        const isLatest = idx === activeEdges.length - 1 && this.playTimer;
-        const isConn = !hasFocus || connectedEdges.has(e.id);
-        const opacity = isSel || isLatest ? 1 : (isConn ? 0.85 : 0.14);
-        const stroke = isSel || isLatest ? "#BF0715" : (isSeed ? "#00685F" : "#D97706");
-        const marker = isSel || isLatest ? "url(#fg-arrow-hot)" : (isSeed ? "url(#fg-arrow-seed)" : "url(#fg-arrow-v2)");
-        const dash = isSeed ? "" : 'stroke-dasharray="6 4"';
-        const sw = isSel || isLatest ? 3 : (isSeed ? 2 : 1.8);
-
-        edgePaths += `
-          <path d="${pathD}" fill="none" stroke="transparent" stroke-width="14" class="fg-edge-hit" data-edge-id="${esc(e.id)}" style="cursor:pointer;" />
-          <path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dash} opacity="${opacity}" marker-end="${marker}" class="${isSel || isLatest ? "fg-flow-anim" : ""}" style="pointer-events:none;transition:opacity 140ms ease;" />
-        `;
-
-        // Only show pill labels when selected, focused, or sparse graph (<= 10 edges) so labels NEVER collide!
-        if (isSel || isLatest || (hasFocus && connectedEdges.has(e.id)) || activeEdges.length <= 10) {
-          const mx = 0.125 * x1 + 0.375 * cx1 + 0.375 * cx2 + 0.125 * x2;
-          const my = 0.125 * y1 + 0.375 * cy1 + 0.375 * cy2 + 0.125 * y2;
-          const lbl = fmtVnd(e.amount_vnd);
-          const pillW = Math.max(58, lbl.length * 6.8 + 14);
-          edgeLabels += `
-            <g class="fg-edge-hit" data-edge-id="${esc(e.id)}" style="cursor:pointer;">
-              <rect x="${mx - pillW / 2}" y="${my - 10}" width="${pillW}" height="20" rx="10" fill="${isSel ? "#BF0715" : "#FFFFFF"}" stroke="${stroke}" stroke-width="1" />
-              <text x="${mx}" y="${my + 3.5}" text-anchor="middle" font-family="Spline Sans Mono, monospace" font-size="10" font-weight="500" fill="${isSel ? "#FFFFFF" : "#181C1C"}">${esc(lbl)}</text>
-            </g>
-          `;
-        }
-      });
-
-      this.svg.innerHTML = defs + edgePaths + edgeLabels;
-
-      this.svg.querySelectorAll(".fg-edge-hit").forEach((el) => {
-        el.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          const eid = el.dataset.edgeId;
-          const edge = this.ring.edges.find((x) => x.id === eid);
-          if (!edge) return;
-          this.selectedNodeId = null;
-          this.selectedEdgeId = eid;
-          this._render();
-          this.onSelectEdge?.(edge, this.ring);
-        });
-      });
-
-      // Render crisp HTML Card-Nodes
-      const activeNodeIds = new Set();
-      activeEdges.forEach((e) => {
-        activeNodeIds.add(e.source);
-        activeNodeIds.add(e.target);
-      });
-
-      this.nodesLayer.innerHTML = this.ring.nodes
-        .map((n) => {
-          const pos = this.positions.get(n.id) || { x: 0, y: 0 };
-          const bs = getBankStyle(n.bank);
-          const isHigh = n.risk >= 0.75;
-          const isSel = n.id === this.selectedNodeId;
-          const isDim = (hasFocus && !connectedNodes.has(n.id)) || (activeEdges.length > 0 && !activeNodeIds.has(n.id));
-          const shortAcc = n.account.length > 10 ? `${n.account.slice(0, 4)}…${n.account.slice(-4)}` : n.account;
-          return `
-            <div class="fg-node ${isHigh ? "is-high" : ""} ${isSel ? "is-selected" : ""} ${isDim ? "is-dim" : ""}"
-                 data-node-id="${esc(n.id)}"
-                 style="left:${pos.x}px;top:${pos.y}px;">
-              <div class="fg-node-top">
-                <span class="fg-bank-pill" style="background:${bs.bg};color:${bs.fg};">
-                  <i style="background:${bs.dot}"></i>${esc(n.bank)}
-                </span>
-                <span class="fg-risk-pill ${isHigh ? "high" : "mid"} mono">${n.risk.toFixed(2)}</span>
-              </div>
-              <div class="fg-node-acc mono" title="${esc(n.account)}">${esc(shortAcc)}</div>
-              <div class="fg-node-foot">
-                <span>${esc(n.role)}</span>
-                <span class="mono">↓${n.in_deg} ↑${n.out_deg}</span>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
-      this.nodesLayer.querySelectorAll(".fg-node").forEach((el) => {
-        const nid = el.dataset.nodeId;
-        el.addEventListener("pointerdown", (ev) => {
-          ev.stopPropagation();
-          const p = this.positions.get(nid) || { x: 0, y: 0 };
-          this.dragNode = { id: nid, startX: ev.clientX, startY: ev.clientY, origX: p.x, origY: p.y, moved: false };
-        });
-        el.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          const node = this.ring.nodes.find((x) => x.id === nid);
-          if (!node) return;
-          this.selectedEdgeId = null;
-          this.selectedNodeId = this.selectedNodeId === nid ? null : nid;
-          this._render();
-          if (this.selectedNodeId) this.onSelectNode?.(node, this.ring);
-          else this.onSelectOverview?.(this.ring);
-        });
-        el.addEventListener("mouseenter", () => {
-          if (this.selectedNodeId || this.selectedEdgeId || this.dragNode) return;
-          this.hoveredNodeId = nid;
-          this._render();
-        });
-        el.addEventListener("mouseleave", () => {
-          if (this.hoveredNodeId === nid) {
-            this.hoveredNodeId = null;
-            this._render();
-          }
-        });
-      });
-
-      this._applyTransform();
+      this._rebuildGraph();
     }
 
     relayout() {
-      this._computeLayout();
-      this._render();
-      this.fitToView();
+      this._rebuildGraph();
     }
 
     destroy() {
       this._stopPlay();
+      if (this.graph) {
+        try { this.graph.destroy(); } catch (_) {}
+        this.graph = null;
+      }
     }
   }
 
   return {
-    create: (container, callbacks) => new FlowGraphInstance(container, callbacks),
+    create: (container, callbacks) => new AntVG6FlowInstance(container, callbacks),
   };
 })();

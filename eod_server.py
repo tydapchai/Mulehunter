@@ -24,6 +24,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from eod_engine import BatchEODEngine
+from memgraph_bridge import build_cypher_pack, get_memgraph_status, sync_rings_to_memgraph
 
 WEB_DIR = ROOT_DIR / "web_eod"
 SAMPLE_MOMO_CSV = ROOT_DIR / "data" / "samples" / "eod_log_momo_20261201.csv"
@@ -313,6 +314,38 @@ def api_str_export(ring_id: str = Query(""), mode: str = Query("F1")) -> JSONRes
 def api_sample_csv(kind: str = Query("momo")) -> FileResponse:
     path = SAMPLE_IBM_CSV if kind == "ibm" and SAMPLE_IBM_CSV.exists() else SAMPLE_MOMO_CSV
     return FileResponse(path=str(path), filename=path.name, media_type="text/csv")
+
+
+@app.get("/api/memgraph/status")
+def api_memgraph_status() -> dict[str, Any]:
+    return get_memgraph_status()
+
+
+@app.post("/api/memgraph/sync")
+def api_memgraph_sync() -> dict[str, Any]:
+    data = _get_result("F1")
+    res = sync_rings_to_memgraph(data.get("rings", []), data["batch_id"])
+    if res.get("ok"):
+        STATE["activity_log"].insert(0, {
+            "initials": "MG",
+            "tone": "mint",
+            "actor": "Memgraph",
+            "text": f"đồng bộ {res['synced_nodes']} nút / {res['synced_edges']} cạnh",
+            "highlight": "Memgraph Lab :3000",
+            "time": "Vừa xong",
+        })
+        res["activity_log"] = STATE["activity_log"][:8]
+    return res
+
+
+@app.get("/api/memgraph/cypher")
+def api_memgraph_cypher(ring_id: str = Query("")) -> dict[str, Any]:
+    data = _get_result("F1")
+    rings = data.get("rings", [])
+    ring = next((r for r in rings if r["ring_id"] == ring_id), rings[0] if rings else None)
+    pack = build_cypher_pack(ring, data["batch_id"])
+    pack["status"] = get_memgraph_status()
+    return pack
 
 
 # Mount static web assets & root index
