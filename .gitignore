@@ -7,3 +7,6 @@ data/raw/
 ~$*.docx
 
 output/**/*.zip
+
+kwan_exp/output/mulehunter_batch_eod_ensemble_hi_small_predictions_oof.csv
+kwan_exp/output/mulehunter_batch_eod_ensemble_hi_small_predictions_test.csv.gz
