@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuleHunter EOD — Batch AML Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Mulish:wght@600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=3" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-mark">
+            <img src="/assets/icons/imgContainer.svg" alt="" width="16" height="16" />
+          </div>
+          <span class="brand-name">MuleHunter EOD</span>
+        </div>
+        <img src="/assets/icons/imgContainer1.svg" alt="" width="16" height="16" />
+      </div>
+
+      <label class="sidebar-search" aria-label="Tìm kiếm giao dịch, tài khoản, hồ sơ">
+        <img class="search-icon" src="/assets/icons/imgContainer2.svg" alt="" width="15" height="15" />
+        <input id="global-search" type="search" placeholder="Tìm tài khoản, ổ..." />
+        <span class="kbd">⌘K</span>
+      </label>
+
+      <nav class="nav-section">
+        <button type="button" class="nav-btn active" data-view="home">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer7.svg" alt="" width="18" height="18" />
+            <span>Home</span>
+          </span>
+        </button>
+      </nav>
+
+      <nav class="nav-section">
+        <div class="nav-group-label">Giám sát</div>
+        <button type="button" class="nav-btn" data-view="alerts">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer9.svg" alt="" width="18" height="18" />
+            <span>Cảnh báo</span>
+          </span>
+          <span class="nav-badge" id="nav-alert-count">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="flow">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer10.svg" alt="" width="18" height="18" />
+            <span>Luồng giao dịch</span>
+          </span>
+        </button>
+        <button type="button" class="nav-btn" data-view="thresholds">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer11.svg" alt="" width="18" height="18" />
+            <span>Ngưỡng rủi ro</span>
+          </span>
+        </button>
+      </nav>
+
+      <nav class="nav-section">
+        <div class="nav-group-label">Điều tra</div>
+        <button type="button" class="nav-btn" data-view="graph">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer12.svg" alt="" width="18" height="18" />
+            <span>Ổ rửa tiền</span>
+          </span>
+          <span class="nav-badge" id="nav-ring-count">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="str">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer13.svg" alt="" width="18" height="18" />
+            <span>Hồ sơ STR</span>
+          </span>
+        </button>
+        <button type="button" class="nav-btn" data-view="graph">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer14.svg" alt="" width="18" height="18" />
+            <span>Sơ đồ dòng tiền</span>
+          </span>
+        </button>
+      </nav>
+
+      <nav class="nav-section">
+        <div class="nav-group-label">Dữ liệu</div>
+        <button type="button" class="nav-btn" data-view="home" id="nav-eod-upload">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer15.svg" alt="" width="18" height="18" />
+            <span>Log Cuối Ngày</span>
+          </span>
+        </button>
+        <button type="button" class="nav-btn" data-view="thresholds">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer16.svg" alt="" width="18" height="18" />
+            <span>Mô hình Batch EOD</span>
+          </span>
+        </button>
+        <button type="button" class="nav-btn" data-view="flow">
+          <span class="nav-btn-left">
+            <img src="/assets/icons/imgContainer17.svg" alt="" width="18" height="18" />
+            <span>Nguồn Core Banking</span>
+          </span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Pure White Workspace -->
+    <main class="main-workspace">
+      <!-- ==================== VIEW 1: HOME ==================== -->
+      <section id="view-home" class="view-panel active">
+        <div class="home-grid">
+          <!-- Left Analytical Column (70%) -->
+          <div class="left-col">
+            <!-- Row 1: Hero EOD Dropzone & Top Laundering Ring -->
+            <div>
+              <div class="section-head">
+                <h2 class="section-title">Tác vụ trọng tâm cuối ngày</h2>
+                <span class="status-pill mint"><span class="dot"></span><span>Ensemble 55% XGB + 45% CB · Graph 2-Pass</span></span>
+              </div>
+
+              <div class="hero-cards">
+                <!-- Card 1: Pure EOD CSV Dropzone (no sample links, no bottom filename clutter) -->
+                <article class="card">
+                  <header class="card-head">
+                    <div class="card-head-left">
+                      <div class="icon-box neutral">
+                        <img src="/assets/icons/imgContainer19.svg" alt="" width="16" height="16" />
+                      </div>
+                      <h3 class="card-title-sm">Kéo-thả Log Cuối Ngày</h3>
+                    </div>
+                    <span class="mono" id="hero-batch-id" style="font-size:12px;color:var(--on-surface-variant);">EOD_0112</span>
+                  </header>
+
+                  <label class="dropzone" id="eod-dropzone" for="eod-file-input" style="flex:1;min-height:112px;">
+                    <input id="eod-file-input" type="file" accept=".csv" hidden />
+                    <span class="dropzone-main" id="dropzone-status">Thả tệp .csv cuối ngày hoặc nhấn chọn</span>
+                    <span class="dropzone-sub">Đối soát tự động qua Batch EOD Pipeline</span>
+                  </label>
+                </article>
+
+                <!-- Card 2: Top Detected Laundering Ring -->
+                <article class="card">
+                  <header class="card-head">
+                    <div class="card-head-left">
+                      <div class="icon-box danger">
+                        <img src="/assets/icons/imgContainer20.svg" alt="" width="16" height="16" />
+                      </div>
+                      <span class="card-kicker">Ổ rửa tiền phát hiện</span>
+                    </div>
+                    <span class="status-pill danger" id="hero-ring-badge">
+                      <span class="dot"></span><span>Rủi ro cao</span>
+                    </span>
+                  </header>
+
+                  <div>
+                    <h3 class="ring-headline" id="hero-ring-title">Đang tải kết quả đối soát...</h3>
+                    <div class="ring-meta num" id="hero-ring-meta">—</div>
+                  </div>
+
+                  <footer class="ring-footer">
+                    <span id="hero-ring-stage">Seed V1 + Mở rộng 2-Pass</span>
+                    <button type="button" class="section-link" id="btn-open-hero-graph">Mở sơ đồ →</button>
+                  </footer>
+                </article>
+              </div>
+            </div>
+
+            <!-- Live Scan KPI Strip -->
+            <div class="kpi-strip">
+              <div class="kpi-tile">
+                <div class="kpi-label">Giao dịch đã quét</div>
+                <div class="kpi-value" id="kpi-total-tx">—</div>
+                <div class="kpi-sub" id="kpi-latency">Đang tính...</div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-label">Cảnh báo gắn cờ</div>
+                <div class="kpi-value danger" id="kpi-flagged">—</div>
+                <div class="kpi-sub" id="kpi-stage-split">—</div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-label">Ổ rửa tiền (Rings)</div>
+                <div class="kpi-value teal" id="kpi-rings">—</div>
+                <div class="kpi-sub" id="kpi-clean-pct">—</div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-label">Tổng dòng tiền nghi vấn</div>
+                <div class="kpi-value" id="kpi-risk-vnd">—</div>
+                <div class="kpi-sub" id="kpi-sub400">—</div>
+              </div>
+            </div>
+
+            <!-- Row 2: Daily Anomaly Bar Chart -->
+            <section>
+              <div class="section-head">
+                <h2 class="section-title">Giao dịch bất thường theo ngày</h2>
+                <button type="button" class="section-link" data-jump="alerts">Xem phân tích sâu</button>
+              </div>
+              <div class="chart-wrap">
+                <div class="y-axis">
+                  <span>7.5k</span>
+                  <span>5k</span>
+                  <span>2.5k</span>
+                  <span>1k</span>
+                  <span>0</span>
+                </div>
+                <div class="chart-plot-col">
+                  <div class="bars-area" id="daily-bars"></div>
+                  <div class="x-axis">
+                    <span>16/11</span>
+                    <span>20/11</span>
+                    <span>24/11</span>
+                    <span>27/11</span>
+                    <span>30/11</span>
+                    <span>01/12</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Row 3: Next Action Suggestions (No AI Copilot Q&A Bar) -->
+            <section>
+              <div class="section-head">
+                <h2 class="section-title">Gợi ý hành động tiếp theo</h2>
+              </div>
+              <div class="action-cards">
+                <button type="button" class="action-card highlighted" id="act-freeze-ring">
+                  <span class="action-card-head">
+                    <img src="/assets/icons/imgContainer21.svg" alt="" width="16" height="16" />
+                    <span id="act-freeze-title">Khoanh vùng #AML-804</span>
+                  </span>
+                  <span class="action-card-desc" id="act-freeze-desc">Tạm khóa luồng chuyển nhanh của các tài khoản trung gian nghi vấn.</span>
+                </button>
+                <button type="button" class="action-card" id="act-sub400">
+                  <span class="action-card-head">
+                    <img src="/assets/icons/imgContainer22.svg" alt="" width="16" height="16" />
+                    <span>Rà soát chia nhỏ</span>
+                  </span>
+                  <span class="action-card-desc" id="act-sub400-desc">Kiểm tra các giao dịch tách nhỏ dưới 400 triệu VNĐ trong lô cuối ngày.</span>
+                </button>
+                <button type="button" class="action-card" id="act-str-create">
+                  <span class="action-card-head">
+                    <img src="/assets/icons/imgContainer23.svg" alt="" width="16" height="16" />
+                    <span>Khởi tạo hồ sơ STR</span>
+                  </span>
+                  <span class="action-card-desc">Tổng hợp chứng từ giao dịch đáng ngờ gửi Cục Phòng chống rửa tiền / SIMO.</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Activity Feed + Model Status Card (30%) -->
+          <aside class="right-col">
+            <section>
+              <div class="section-head">
+                <h2 class="section-title">Nhật ký xử lý</h2>
+              </div>
+              <div class="activity-list" id="activity-feed"></div>
+            </section>
+
+            <section class="model-card">
+              <div class="card-head">
+                <h2 class="card-title-sm">Mô hình Batch EOD</h2>
+                <span class="status-pill mint"><span class="dot"></span><span>Sẵn sàng</span></span>
+              </div>
+              <div class="model-kv-list">
+                <div class="model-kv"><span class="k">Cấu hình</span><span class="v" id="m-version">55% XGB + 45% CB</span></div>
+                <div class="model-kv"><span class="k">F1 / Precision</span><span class="v" id="m-f1">81,8% / 93,9%</span></div>
+                <div class="model-kv"><span class="k">ROC / PR-AUC</span><span class="v" id="m-auc">0,9929 / 0,7920</span></div>
+                <div class="model-kv"><span class="k">Độ trễ thực đo</span><span class="v teal" id="m-latency">—</span></div>
+              </div>
+              <div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="m-progress-bar" style="width: 100%;"></div>
+                </div>
+                <div class="progress-caption" id="m-progress-text">Đã hoàn tất 100% tác vụ đối soát trong ngày</div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: ALERTS QUEUE ==================== -->
+      <section id="view-alerts" class="view-panel">
+        <div class="page-toolbar">
+          <div>
+            <h1 class="page-title">Danh sách cảnh báo rửa tiền</h1>
+            <p class="page-sub" id="alerts-subtitle">Các giao dịch bị gắn cờ bởi mô hình Batch EOD + Graph 2-Pass tối ưu nhất.</p>
+          </div>
+          <div class="filter-row">
+            <select id="filter-stage" class="filter-select" aria-label="Lọc tầng phát hiện">
+              <option value="ALL">Tất cả tầng (Seed + 2-Pass)</option>
+              <option value="Seed V1">Chỉ Seed V1 (Vòng 1)</option>
+              <option value="Graph 2-Pass V2">Chỉ Graph 2-Pass V2 (Mở rộng)</option>
+              <option value="SUB400">Chia nhỏ &lt; 400 triệu VNĐ</option>
+            </select>
+            <button type="button" class="btn-primary" id="btn-export-str-alerts">Xuất hồ sơ STR</button>
+          </div>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="alerts-table-caption" class="table-wrapper">
+          <table class="data-table">
+            <caption id="alerts-table-caption">Bảng giao dịch cảnh báo AML cuối ngày</caption>
+            <thead>
+              <tr>
+                <th>Mã GD</th>
+                <th>Thời gian</th>
+                <th>Ổ / Cụm</th>
+                <th>Nguồn → Đích</th>
+                <th>Giá trị (VNĐ)</th>
+                <th>Risk Score</th>
+                <th>Tầng phát hiện</th>
+                <th>Lý do AI gắn cờ</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: GRAPH EXPLORER & RINGS ==================== -->
+      <section id="view-graph" class="view-panel">
+        <div class="page-toolbar">
+          <div>
+            <h1 class="page-title">Sơ đồ dòng tiền &amp; Ổ rửa tiền (Graph 2-Pass)</h1>
+            <p class="page-sub">Chọn cụm bên trái để soi mạng lưới tài khoản trung gian, mắt xích Seed V1 và nhánh mở rộng Graph 2-Pass V2.</p>
+          </div>
+          <div class="filter-row">
+            <button type="button" class="btn-secondary" id="btn-graph-relayout">Sắp lại đồ thị</button>
+            <button type="button" class="btn-secondary" id="btn-graph-freeze">Khoanh vùng cụm này</button>
+            <button type="button" class="btn-primary" id="btn-graph-str">Xuất STR cụm này</button>
+          </div>
+        </div>
+
+        <div class="graph-layout">
+          <div class="ring-list-pane" id="ring-list-pane"></div>
+
+          <div class="graph-canvas-wrap">
+            <div class="graph-canvas-bar">
+              <strong id="graph-active-title">#AML-804</strong>
+              <div class="graph-legend">
+                <span><i class="legend-dot" style="background:#BF0715"></i>Rủi ro cao (&ge;0.75)</span>
+                <span><i class="legend-dot" style="background:#00685F"></i>Seed V1 (nét liền)</span>
+                <span><i class="legend-dot" style="background:#D97706"></i>Graph 2-Pass V2 (nét đứt)</span>
+              </div>
+            </div>
+            <div id="cy-graph"></div>
+          </div>
+
+          <aside class="inspector-pane" id="graph-inspector">
+            <div class="section-title">Chi tiết mắt xích &amp; Giải thích AI</div>
+            <div style="font-size:12px;color:var(--on-surface-variant);">
+              Bấm vào bất kỳ nút tài khoản hoặc mũi tên giao dịch trên đồ thị để xem giải thích chi tiết từng tín hiệu mô hình.
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: TRANSACTION FLOW ==================== -->
+      <section id="view-flow" class="view-panel">
+        <div class="page-toolbar">
+          <div>
+            <h1 class="page-title">Luồng giao dịch &amp; Nguồn Core Banking</h1>
+            <p class="page-sub">Top 120 giao dịch xếp theo điểm rủi ro từ file log cuối ngày đang nạp.</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="document.getElementById('eod-file-input').click()">Nạp file CSV mới</button>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="flow-table-caption" class="table-wrapper">
+          <table class="data-table">
+            <caption id="flow-table-caption">Luồng giao dịch Core Banking đã chấm điểm</caption>
+            <thead>
+              <tr>
+                <th>Mã GD</th>
+                <th>Thời gian</th>
+                <th>Tài khoản gửi</th>
+                <th>Tài khoản nhận</th>
+                <th>Giá trị (VNĐ)</th>
+                <th>Kênh</th>
+                <th>Risk Score</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="flow-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: THRESHOLDS & MODEL ==================== -->
+      <section id="view-thresholds" class="view-panel">
+        <div class="page-toolbar">
+          <div>
+            <h1 class="page-title">Ngưỡng rủi ro &amp; Mô hình Batch EOD tối ưu</h1>
+            <p class="page-sub">Khóa cứng duy nhất cấu hình Quán quân đã kiểm chứng trên 762.103 giao dịch Test (0% gian lận dữ liệu).</p>
+          </div>
+          <span class="status-pill mint"><span class="dot"></span><span>Đang kích hoạt · Composite 79,28 / 100</span></span>
+        </div>
+        <article class="card" style="max-width:680px;">
+          <div class="card-head">
+            <h3 class="card-title-sm">Ensemble (55% XGBoost + 45% CatBoost) + Graph-Guided 2-Pass</h3>
+            <span class="status-pill mint"><span class="dot"></span><span>F1 = 0,8178</span></span>
+          </div>
+          <div class="model-kv-list">
+            <div class="model-kv"><span class="k">Đặc trưng đầu vào</span><span class="v">60 features (USD + Welford Var(TS) + EOD Reverse Scan)</span></div>
+            <div class="model-kv"><span class="k">Ngưỡng Vòng 1 (th_seed)</span><span class="v">0.6491</span></div>
+            <div class="model-kv"><span class="k">Ngưỡng Vòng 2 mở rộng đồ thị (th_low)</span><span class="v">0.3500 (cửa sổ 24 giờ)</span></div>
+            <div class="model-kv"><span class="k">Precision trên tập Test (762.103 GD)</span><span class="v teal">93,86% (chỉ 74 báo động giả · 99,990% sạch)</span></div>
+            <div class="model-kv"><span class="k">Recall trên tập Test</span><span class="v">72,45% (1.131 / 1.561 ca rửa tiền)</span></div>
+            <div class="model-kv"><span class="k">ROC-AUC / PR-AUC</span><span class="v">0,9929 / 0,7920</span></div>
+            <div class="model-kv"><span class="k">Vượt bài báo IBM Research (ICAIF 2024)</span><span class="v teal">+17,01% F1 (0,8178 vs 0,6477)</span></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== VIEW 6: STR REPORTS ==================== -->
+      <section id="view-str" class="view-panel">
+        <div class="page-toolbar">
+          <div>
+            <h1 class="page-title">Hồ sơ STR (Báo cáo Giao dịch Đáng ngờ)</h1>
+            <p class="page-sub">Tổng hợp chứng từ tự động nộp Cục Phòng chống rửa tiền / Hệ thống SIMO.</p>
+          </div>
+          <button type="button" class="btn-primary" id="btn-new-str-page">+ Tạo &amp; Tải hồ sơ STR mới</button>
+        </div>
+        <div id="str-list-container" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Native Modal <dialog> (Modern Web Guidance compliant) -->
+  <dialog id="str-dialog" class="app-dialog" closedby="any" aria-labelledby="str-dialog-title">
+    <div class="dialog-head">
+      <h1 id="str-dialog-title">Khởi tạo &amp; Xuất Hồ sơ STR (SIMO)</h1>
+      <button type="button" class="btn-secondary" id="str-dialog-close" aria-label="Đóng hộp thoại">Đóng</button>
+    </div>
+    <div class="dialog-body" id="str-dialog-body"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn-secondary" id="str-dialog-cancel">Hủy</button>
+      <button type="button" class="btn-primary" id="str-dialog-confirm" autofocus>Tải file STR (.json) &amp; Lưu nhật ký</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/graph_view.js?v=3"></script>
+  <script src="/app.js?v=3"></script>
+</body>
+</html>
