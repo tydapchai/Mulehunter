@@ -40,6 +40,7 @@ window.MuleFlowGraph = (() => {
 
       this.ring = null;
       this.layoutMode = "antv-dagre"; // "antv-dagre" | "concentric" | "d3-force"
+      this.showContext = false;
       this.graph = null;
       this.visibleEdgeCount = 9999;
       this.playTimer = null;
@@ -48,18 +49,61 @@ window.MuleFlowGraph = (() => {
       this._buildShell();
     }
 
+    _getActiveEdges() {
+      if (!this.ring) return [];
+      const base = this.ring.edges || [];
+      if (!this.showContext) return base;
+      const ctx = this.ring.context_edges || [];
+      return [...base, ...ctx].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    }
+
+    _getActiveNodes() {
+      if (!this.ring) return [];
+      const base = this.ring.nodes || [];
+      if (!this.showContext) return base;
+      const ctx = this.ring.context_nodes || [];
+      // Recalculate in/out degrees across active edges so hub degree reflects full 1-hop context
+      const activeEdges = this._getActiveEdges();
+      const inD = new Map();
+      const outD = new Map();
+      activeEdges.forEach((e) => {
+        outD.set(e.source, (outD.get(e.source) || 0) + 1);
+        inD.set(e.target, (inD.get(e.target) || 0) + 1);
+      });
+      return [...base, ...ctx].map((n) => ({
+        ...n,
+        in_deg: inD.get(n.id) ?? n.in_deg ?? 0,
+        out_deg: outD.get(n.id) ?? n.out_deg ?? 0,
+      }));
+    }
+
+    _updateContextBtn() {
+      if (!this.ctxBtn) return;
+      const ctxCnt = this.ring?.context_edges?.length || 0;
+      if (ctxCnt === 0) {
+        this.ctxBtn.style.display = "none";
+        return;
+      }
+      this.ctxBtn.style.display = "inline-flex";
+      this.ctxBtn.classList.toggle("active", this.showContext);
+      this.ctxBtn.textContent = this.showContext
+        ? `✓ Đang hiện sao kê (+${ctxCnt} GD)`
+        : `+ Mở rộng sao kê (+${ctxCnt} GD)`;
+    }
+
     _buildShell() {
       this.container.innerHTML = `
         <div class="fg-root">
           <div class="g6-mount" id="g6-mount"></div>
 
-          <!-- Top-left Layout Switcher -->
+          <!-- Top-left Layout Switcher + 1-Hop Historical Statement Context Toggle -->
           <div class="fg-float-tl">
             <div class="fg-seg" role="group" aria-label="Bố cục đồ thị">
               <button type="button" class="fg-seg-btn active" data-g6-layout="antv-dagre">Dagre Trái → Phải</button>
               <button type="button" class="fg-seg-btn" data-g6-layout="concentric">Đồng tâm Hub</button>
               <button type="button" class="fg-seg-btn" data-g6-layout="d3-force">Lực đồ thị</button>
             </div>
+            <button type="button" class="fg-ctx-btn" id="fg-ctx-toggle" style="display:none;" title="Hiện thêm các giao dịch sao kê nối trực tiếp (+1 hop) với tài khoản tâm ổ để điều tra viên đối chiếu toàn bộ dòng tiền">+ Mở rộng sao kê</button>
           </div>
 
           <!-- Bottom-left Playback Scrubber -->
@@ -80,10 +124,20 @@ window.MuleFlowGraph = (() => {
       `;
 
       this.mountEl = this.container.querySelector("#g6-mount");
+      this.ctxBtn = this.container.querySelector("#fg-ctx-toggle");
       this.slider = this.container.querySelector("#fg-time-slider");
       this.readout = this.container.querySelector("#fg-time-readout");
       this.playBtn = this.container.querySelector("#fg-play-btn");
       this.zoomVal = this.container.querySelector("#fg-zoom-val");
+
+      this.ctxBtn.addEventListener("click", () => {
+        this._stopPlay();
+        this.showContext = !this.showContext;
+        this.visibleEdgeCount = this._getActiveEdges().length;
+        this._updateContextBtn();
+        this._updatePlaybackUI();
+        this._rebuildGraph();
+      });
 
       this.container.querySelectorAll("[data-g6-layout]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -125,8 +179,9 @@ window.MuleFlowGraph = (() => {
           this._stopPlay();
           return;
         }
-        if (!this.ring || !this.ring.edges.length) return;
-        const total = this.ring.edges.length;
+        const activeEdges = this._getActiveEdges();
+        if (!this.ring || !activeEdges.length) return;
+        const total = activeEdges.length;
         if (this.visibleEdgeCount >= total) this.visibleEdgeCount = 1;
         this.playBtn.textContent = "⏸ Dừng";
         this._updatePlaybackUI();
@@ -158,11 +213,12 @@ window.MuleFlowGraph = (() => {
     }
 
     _updatePlaybackUI() {
-      const total = this.ring?.edges?.length || 0;
+      const activeEdges = this._getActiveEdges();
+      const total = activeEdges.length;
       const cur = Math.min(this.visibleEdgeCount, total);
       this.slider.max = String(Math.max(1, total));
       this.slider.value = String(Math.max(1, cur));
-      const ts = total > 0 && cur > 0 ? this.ring.edges[cur - 1].timestamp.split(" ")[1] || "" : "";
+      const ts = total > 0 && cur > 0 ? (activeEdges[cur - 1].timestamp || "").split(" ")[1] || "" : "";
       this.readout.textContent = `${cur}/${total}${ts ? " · " + ts : ""}`;
     }
 
@@ -170,7 +226,10 @@ window.MuleFlowGraph = (() => {
       const ring = this.ring;
       if (!ring) return { nodes: [], edges: [] };
 
-      const nodes = ring.nodes.map((n) => ({
+      const activeNodes = this._getActiveNodes();
+      const activeEdges = this._getActiveEdges();
+
+      const nodes = activeNodes.map((n) => ({
         id: n.id,
         data: {
           ...n,
@@ -180,13 +239,13 @@ window.MuleFlowGraph = (() => {
 
       // Deduplicate parallel edges slightly by adding unique id & curveOffset
       const pairCount = new Map();
-      ring.edges.forEach((e) => {
+      activeEdges.forEach((e) => {
         const k = `${e.source}__${e.target}`;
         pairCount.set(k, (pairCount.get(k) || 0) + 1);
       });
       const pairSeen = new Map();
 
-      const edges = ring.edges.map((e, idx) => {
+      const edges = activeEdges.map((e, idx) => {
         const k = `${e.source}__${e.target}`;
         const cur = pairSeen.get(k) || 0;
         pairSeen.set(k, cur + 1);
@@ -276,16 +335,18 @@ window.MuleFlowGraph = (() => {
             innerHTML: (d) => {
               const nd = d.data || {};
               const bs = getBankStyle(nd.bank);
-              const isHigh = Number(nd.risk || 0) >= 0.75;
+              const isHigh = !nd.is_context && Number(nd.risk || 0) >= 0.75;
+              const isCtx = Boolean(nd.is_context);
               const acc = String(nd.account || "");
               const shortAcc = acc.length > 9 ? `${acc.slice(0, 4)}…${acc.slice(-3)}` : acc;
+              const riskCls = isCtx ? "low" : isHigh ? "high" : "mid";
               return `
-                <div class="g6-card ${isHigh ? "is-high" : ""}">
+                <div class="g6-card ${isHigh ? "is-high" : ""} ${isCtx ? "is-context" : ""}">
                   <div class="g6-card-top">
                     <span class="fg-bank-pill" style="background:${bs.bg};color:${bs.fg};">
                       <i style="background:${bs.dot}"></i>${esc(nd.bank)}
                     </span>
-                    <span class="fg-risk-pill ${isHigh ? "high" : "mid"} mono">${Number(nd.risk || 0).toFixed(2)}</span>
+                    <span class="fg-risk-pill ${riskCls} mono">${Number(nd.risk || 0).toFixed(2)}</span>
                   </div>
                   <div class="g6-card-foot">
                     <span class="g6-card-acc mono">${esc(shortAcc)}</span>
@@ -304,15 +365,29 @@ window.MuleFlowGraph = (() => {
         edge: {
           type: isHorizontal ? "cubic-horizontal" : "quadratic",
           style: {
-            stroke: (d) => (d.data?.stage === "Phát hiện trực tiếp" ? "#00685F" : "#D97706"),
-            lineWidth: (d) => (d.data?.stage === "Phát hiện trực tiếp" ? 2.2 : 1.8),
-            lineDash: (d) => (d.data?.stage === "Phát hiện trực tiếp" ? undefined : [6, 4]),
+            stroke: (d) => {
+              const st = d.data?.stage;
+              if (d.data?.is_context) return "#94A3B8";
+              if (st === "Phát hiện trực tiếp") return "#00685F";
+              if (st === "Truy ngược lịch sử") return "#4F46E5";
+              return "#D97706";
+            },
+            lineWidth: (d) => {
+              if (d.data?.is_context) return 1.5;
+              return d.data?.stage === "Phát hiện trực tiếp" ? 2.2 : 1.85;
+            },
+            lineDash: (d) => {
+              if (d.data?.is_context) return [3, 4];
+              if (d.data?.stage === "Phát hiện trực tiếp") return undefined;
+              if (d.data?.stage === "Truy ngược lịch sử") return [5, 3];
+              return [6, 4];
+            },
             curveOffset: (d) => d.data?.curveOffset || 0,
             endArrow: true,
             endArrowType: "triangle",
             endArrowSize: 7,
-            opacity: 0.86,
-            labelText: (d) => (data.edges.length <= 12 ? d.data?.shortAmt || "" : ""),
+            opacity: (d) => (d.data?.is_context ? 0.78 : 0.88),
+            labelText: (d) => (data.edges.length <= 16 ? d.data?.shortAmt || "" : ""),
             labelFontSize: 10,
             labelFontFamily: "Spline Sans Mono, monospace",
             labelFill: "#181C1C",
@@ -381,13 +456,13 @@ window.MuleFlowGraph = (() => {
 
       graph.on("node:click", (evt) => {
         const id = evt.target?.id;
-        const node = this.ring.nodes.find((x) => x.id === id);
+        const node = this._getActiveNodes().find((x) => x.id === id);
         if (node) this.onSelectNode?.(node, this.ring);
       });
 
       graph.on("edge:click", (evt) => {
         const id = evt.target?.id;
-        const edge = this.ring.edges.find((x) => x.id === id);
+        const edge = this._getActiveEdges().find((x) => x.id === id);
         if (edge) this.onSelectEdge?.(edge, this.ring);
       });
 
@@ -414,12 +489,14 @@ window.MuleFlowGraph = (() => {
 
     async _applyTimeVisibility() {
       if (!this.graph || !this.ring) return;
-      const total = this.ring.edges.length;
+      const activeEdges = this._getActiveEdges();
+      const activeNodes = this._getActiveNodes();
+      const total = activeEdges.length;
       const limit = Math.min(this.visibleEdgeCount, total);
       const visibleEdges = new Set();
       const visibleNodes = new Set();
 
-      this.ring.edges.forEach((e, idx) => {
+      activeEdges.forEach((e, idx) => {
         if (idx < limit) {
           visibleEdges.add(e.id);
           visibleNodes.add(e.source);
@@ -429,11 +506,11 @@ window.MuleFlowGraph = (() => {
 
       const showIds = [];
       const hideIds = [];
-      this.ring.edges.forEach((e) => {
+      activeEdges.forEach((e) => {
         if (visibleEdges.has(e.id)) showIds.push(e.id);
         else hideIds.push(e.id);
       });
-      this.ring.nodes.forEach((n) => {
+      activeNodes.forEach((n) => {
         if (limit === total || visibleNodes.has(n.id)) showIds.push(n.id);
         else hideIds.push(n.id);
       });
@@ -447,7 +524,9 @@ window.MuleFlowGraph = (() => {
     setRing(ring) {
       this._stopPlay();
       this.ring = ring;
-      this.visibleEdgeCount = ring?.edges?.length || 0;
+      this.showContext = false;
+      this.visibleEdgeCount = this._getActiveEdges().length;
+      this._updateContextBtn();
       this._updatePlaybackUI();
       this._rebuildGraph();
     }

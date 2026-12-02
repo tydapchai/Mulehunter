@@ -95,6 +95,15 @@ def _build_real_scan_logs(res: dict[str, Any], filename: str) -> list[dict[str, 
             "highlight": f"+{s['expanded_v2_count']} giao dịch kề",
             "time": ts_lbl,
         })
+    if s.get("backtraced_count", 0) > 0:
+        logs.insert(0, {
+            "initials": "TN",
+            "tone": "mint",
+            "actor": "Truy ngược sao kê",
+            "text": "lội ngược lịch sử tâm ổ",
+            "highlight": f"+{s['backtraced_count']} giao dịch trước đó",
+            "time": ts_lbl,
+        })
     return logs
 
 

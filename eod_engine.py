@@ -158,7 +158,7 @@ class BatchEODEngine:
             "composite_score": xgb_f1.get("COMPOSITE_SCORE_100", 75.78),
             "kaggle_ensemble_note": "Ensemble 55% XGB + 45% CB (Kaggle): F1 81,8% · Prec 93,9%",
             "thresholds": {
-                "F1": {"th_seed": 0.6491, "th_low": 0.35, "label": "Truy vết 2 vòng (Ngưỡng chính 0,649 / Liên đới 0,35)"},
+                "F1": {"th_seed": 0.6491, "th_low": 0.35, "th_back": 0.15, "label": "Truy vết 2 vòng + Truy ngược sao kê (0,649 / 0,35 / 0,15)"},
             },
         }
 
@@ -497,18 +497,33 @@ class BatchEODEngine:
         dmat = xgb.DMatrix(X, feature_names=FEATURE_NAMES)
         probs = self.booster.predict(dmat).astype(np.float64)
 
-        # --- Graph-Guided 2-Pass Adaptive Thresholding (Both F1 and F2) ---
-        def run_2pass(th_seed: float, th_low: float) -> tuple[np.ndarray, np.ndarray]:
+        # --- Graph-Guided 2-Pass + Retroactive Back-Tracing ---
+        # Precompute total unique non-self-loop counterparties per account (super-node guard)
+        acct_peers: list[set[int]] = [set() for _ in range(num_nodes)]
+        for idx in range(n):
+            s_i, d_i = int(src_ids[idx]), int(dst_ids[idx])
+            if s_i != d_i:
+                if len(acct_peers[s_i]) <= 85:
+                    acct_peers[s_i].add(d_i)
+                if len(acct_peers[d_i]) <= 85:
+                    acct_peers[d_i].add(s_i)
+
+        def run_2pass(th_seed: float, th_low: float, th_back: float = 0.15) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
             seed_mask = probs >= th_seed
             neigh_mask = np.zeros(n, dtype=bool)
             last_flag_day: dict[int, int] = {}
+            all_seed_accts: set[int] = set()
             for u_d, ds, dc in zip(u_days, d_starts, d_counts):
                 de = int(ds + dc)
                 day_flagged: set[int] = set()
                 for idx in range(int(ds), de):
                     if seed_mask[idx]:
-                        day_flagged.add(int(src_ids[idx]))
-                        day_flagged.add(int(dst_ids[idx]))
+                        s_id = int(src_ids[idx])
+                        d_id = int(dst_ids[idx])
+                        day_flagged.add(s_id)
+                        day_flagged.add(d_id)
+                        all_seed_accts.add(s_id)
+                        all_seed_accts.add(d_id)
                 for idx in range(int(ds), de):
                     s_id = int(src_ids[idx])
                     d_id = int(dst_ids[idx])
@@ -522,14 +537,31 @@ class BatchEODEngine:
                 for acc in day_flagged:
                     last_flag_day[acc] = int(u_d)
             expanded_mask = (~seed_mask) & neigh_mask & (probs >= th_low)
-            return seed_mask, expanded_mask
 
-        seed_f1, exp_f1 = run_2pass(0.6491, 0.35)
-        seed_f2, exp_f2 = run_2pass(0.5991, 0.15)
+            # Retroactive Back-Tracing: inspect full historical statements of confirmed seed accounts
+            # (skip self-loops and mega super-nodes > 80 counterparties to protect precision)
+            valid_seed_accts = {a for a in all_seed_accts if len(acct_peers[a]) <= 80}
+            back_mask = np.zeros(n, dtype=bool)
+            if valid_seed_accts and th_back > 0:
+                already = seed_mask | expanded_mask
+                for idx in range(n):
+                    if already[idx] or probs[idx] < th_back:
+                        continue
+                    s_id = int(src_ids[idx])
+                    d_id = int(dst_ids[idx])
+                    if s_id == d_id:
+                        continue
+                    if s_id in valid_seed_accts or d_id in valid_seed_accts:
+                        back_mask[idx] = True
+
+            return seed_mask, expanded_mask, back_mask
+
+        seed_f1, exp_f1, back_f1 = run_2pass(0.6491, 0.35, 0.15)
+        seed_f2, exp_f2, back_f2 = run_2pass(0.5991, 0.15, 0.10)
 
         active_mode = "F2" if str(mode).upper() == "F2" else "F1"
-        seed_mask, exp_mask = (seed_f2, exp_f2) if active_mode == "F2" else (seed_f1, exp_f1)
-        flagged_mask = seed_mask | exp_mask
+        seed_mask, exp_mask, back_mask = (seed_f2, exp_f2, back_f2) if active_mode == "F2" else (seed_f1, exp_f1, back_f1)
+        flagged_mask = seed_mask | exp_mask | back_mask
 
         # --- Build Vietnamese AI Explanations & Alert Records ---
         alerts: list[dict[str, Any]] = []
@@ -539,6 +571,8 @@ class BatchEODEngine:
             r = raw_rows[i]
             sig = raw_signals[i]
             reasons: list[str] = []
+            if back_mask[i]:
+                reasons.append("Truy ngược sao kê lịch sử từ tài khoản tâm ổ đã bị phát hiện")
             if sig.get("pt_match", 0) >= 0.80:
                 dt_m = max(1, int(sig.get("dt_src_in", 60) // 60))
                 reasons.append(f"Khớp {int(sig['pt_match']*100)}% tiền vừa nhận ({dt_m} phút trước)")
@@ -556,9 +590,15 @@ class BatchEODEngine:
             if sig.get("pair_rep", 0) == 0 and sig.get("same_bank", 0) == 0:
                 reasons.append("Chuyển liên ngân hàng lần đầu tới đối tác mới")
             if not reasons:
-                reasons.append("Tín hiệu tổ hợp đồ thị 2-Pass & phương sai thời gian bất thường")
+                reasons.append("Tín hiệu tổ hợp đồ thị 2 vòng & phương sai thời gian bất thường")
 
-            stage = "Phát hiện trực tiếp" if seed_mask[i] else "Mở rộng liên đới"
+            if seed_mask[i]:
+                stage = "Phát hiện trực tiếp"
+            elif exp_mask[i]:
+                stage = "Mở rộng liên đới"
+            else:
+                stage = "Truy ngược lịch sử"
+
             alerts.append({
                 "index": i,
                 "tx_id": r["tx_id"],
@@ -580,6 +620,13 @@ class BatchEODEngine:
                 "reasons": reasons[:3],
                 "ground_truth": r["ground_truth"],
             })
+
+        # Pre-index all non-self-loop raw transactions by account for 1-hop context expansion
+        acct_all_tx_idx: dict[str, list[int]] = defaultdict(list)
+        for i, r in enumerate(raw_rows):
+            if r["src"] != r["dst"]:
+                acct_all_tx_idx[r["src"]].append(i)
+                acct_all_tx_idx[r["dst"]].append(i)
 
         # --- Connected Components -> Mule Rings ---
         adj: dict[str, set[str]] = defaultdict(set)
@@ -640,9 +687,10 @@ class BatchEODEngine:
             total_usd = sum(tx["amount_usd"] for tx in comp_txs)
             max_score = max(tx["risk_score"] for tx in comp_txs)
             seed_cnt = sum(1 for tx in comp_txs if tx["stage"] == "Phát hiện trực tiếp")
-            v2_cnt = len(comp_txs) - seed_cnt
+            back_cnt = sum(1 for tx in comp_txs if tx["stage"] == "Truy ngược lịch sử")
+            v2_cnt = sum(1 for tx in comp_txs if tx["stage"] == "Mở rộng liên đới")
 
-            # Build Cytoscape elements for this ring
+            # Build Graph elements for this ring
             cy_nodes = []
             for cn in sorted(comp_nodes):
                 bank, acc_no = cn.split(":", 1) if ":" in cn else ("Bank", cn)
@@ -658,6 +706,7 @@ class BatchEODEngine:
                     "risk": round(n_risk, 4),
                     "in_deg": in_deg[cn],
                     "out_deg": out_deg[cn],
+                    "is_context": False,
                 })
             cy_edges = [
                 {
@@ -669,11 +718,86 @@ class BatchEODEngine:
                     "risk": tx["risk_score"],
                     "stage": tx["stage"],
                     "timestamp": tx["timestamp"],
+                    "ts": tx["ts"],
                     "channel": tx["channel"],
                     "reasons": tx["reasons"],
+                    "is_context": False,
                 }
                 for tx in comp_txs
             ]
+
+            # --- 1-Hop Historical Statement Context (for Investigator Eye-Trace Toggle) ---
+            # Focus on hub/seed accounts of this ring so investigators can inspect ALL remaining
+            # unflagged transactions touching the hub account(s) with 1 click.
+            ring_seed_accts: set[str] = set()
+            for tx in comp_txs:
+                if tx["stage"] == "Phát hiện trực tiếp":
+                    ring_seed_accts.add(tx["src"])
+                    ring_seed_accts.add(tx["dst"])
+            if not ring_seed_accts:
+                ring_seed_accts = set(comp_nodes)
+
+            # Prefer true hub accounts (accounts with >=2 alerts in ring) if present, else all ring_seed_accts
+            hub_accts = {a for a in ring_seed_accts if (in_deg[a] + out_deg[a]) >= 2} or ring_seed_accts
+
+            ctx_idx_set: set[int] = set()
+            for ha in hub_accts:
+                ha_txs = acct_all_tx_idx.get(ha, [])
+                if len(ha_txs) > 80:
+                    continue
+                for r_i in ha_txs:
+                    if raw_rows[r_i]["tx_id"] not in seen_tx:
+                        ctx_idx_set.add(r_i)
+
+            # Cap at 35 highest-risk unflagged context edges per ring, then sort chronologically
+            ctx_indices = sorted(ctx_idx_set, key=lambda idx: float(probs[idx]), reverse=True)[:35]
+            ctx_indices.sort(key=lambda idx: raw_rows[idx]["ts"])
+
+            ctx_edges: list[dict[str, Any]] = []
+            ctx_node_map: dict[str, dict[str, Any]] = {}
+            for r_i in ctx_indices:
+                rr = raw_rows[r_i]
+                p_val = round(float(probs[r_i]), 4)
+                ctx_edges.append({
+                    "id": rr["tx_id"],
+                    "source": rr["src"],
+                    "target": rr["dst"],
+                    "amount_vnd": round(rr["amt_vnd"]),
+                    "amount_usd": round(rr["amt_paid_usd"], 2),
+                    "risk": p_val,
+                    "stage": "Sao kê lịch sử (+1 hop)",
+                    "timestamp": rr["ts_str"],
+                    "ts": rr["ts"],
+                    "channel": rr["pay_fmt"],
+                    "reasons": [
+                        f"Giao dịch sao kê lịch sử nối trực tiếp với tài khoản tâm ổ (Risk {p_val:.4f}, dưới ngưỡng tự động 0,15)",
+                        "Hiển thị theo chế độ Mở rộng sao kê +1 hop để điều tra viên đối chiếu đầy đủ dòng tiền",
+                    ],
+                    "is_context": True,
+                })
+                for endpoint, is_src in ((rr["src"], True), (rr["dst"], False)):
+                    if endpoint in comp_nodes:
+                        continue
+                    if endpoint not in ctx_node_map:
+                        eb, ea = endpoint.split(":", 1) if ":" in endpoint else ("Bank", endpoint)
+                        ctx_node_map[endpoint] = {
+                            "id": endpoint,
+                            "label": f"{eb}\n{ea}",
+                            "bank": eb,
+                            "account": ea,
+                            "role": "Sao kê liên quan (+1 hop)",
+                            "risk": p_val,
+                            "in_deg": 0,
+                            "out_deg": 0,
+                            "is_context": True,
+                        }
+                    ctx_node_map[endpoint]["risk"] = max(ctx_node_map[endpoint]["risk"], p_val)
+                    if is_src:
+                        ctx_node_map[endpoint]["out_deg"] += 1
+                    else:
+                        ctx_node_map[endpoint]["in_deg"] += 1
+
+            ctx_nodes = list(ctx_node_map.values())
 
             rings.append({
                 "ring_id": f"#AML-{ring_seq}",
@@ -682,6 +806,9 @@ class BatchEODEngine:
                 "tx_count": len(comp_txs),
                 "seed_count": seed_cnt,
                 "expanded_count": v2_cnt,
+                "backtraced_count": back_cnt,
+                "context_tx_count": len(ctx_edges),
+                "context_node_count": len(ctx_nodes),
                 "total_vnd": total_vnd,
                 "total_usd": round(total_usd, 2),
                 "max_risk": round(max_score, 4),
@@ -689,6 +816,8 @@ class BatchEODEngine:
                 "latest_time": comp_txs[-1]["timestamp"],
                 "nodes": cy_nodes,
                 "edges": cy_edges,
+                "context_nodes": ctx_nodes,
+                "context_edges": ctx_edges,
             })
             ring_seq += 1
 
@@ -758,8 +887,8 @@ class BatchEODEngine:
             ]
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
-        f1_total = int((seed_f1 | exp_f1).sum())
-        f2_total = int((seed_f2 | exp_f2).sum())
+        f1_total = int((seed_f1 | exp_f1 | back_f1).sum())
+        f2_total = int((seed_f2 | exp_f2 | back_f2).sum())
         total_risk_vnd = sum(a["amount_vnd"] for a in alerts)
         sub_400m_cnt = sum(1 for a in alerts if a["amount_vnd"] < 400_000_000)
 
@@ -786,7 +915,20 @@ class BatchEODEngine:
                     f"{r0['ring_id']} ({r0['tx_count']} GD · {_fmt_vnd_short(r0['total_vnd'])})."
                 ),
             })
-            if int(exp_mask.sum()) > 0:
+            if int(back_mask.sum()) > 0:
+                recommendations.append({
+                    "id": "inspect_back",
+                    "action": "filter_alerts",
+                    "target": "Truy ngược lịch sử",
+                    "icon": "imgContainer22.svg",
+                    "highlighted": False,
+                    "title": f"Soi +{int(back_mask.sum())} GD truy ngược lịch sử",
+                    "desc": (
+                        f"Kiểm tra {int(back_mask.sum())} lệnh gom tiền trước ngày bùng nổ được lội ngược "
+                        f"từ sao kê tài khoản tâm ổ trong {filename}."
+                    ),
+                })
+            elif int(exp_mask.sum()) > 0:
                 recommendations.append({
                     "id": "inspect_v2",
                     "action": "filter_alerts",
@@ -878,6 +1020,7 @@ class BatchEODEngine:
                 "flagged_count": len(alerts),
                 "seed_v1_count": int(seed_mask.sum()),
                 "expanded_v2_count": int(exp_mask.sum()),
+                "backtraced_count": int(back_mask.sum()),
                 "clean_pass_pct": round((n - len(alerts)) / max(1, n) * 100.0, 2),
                 "ring_count": len(rings),
                 "total_risk_vnd": total_risk_vnd,
@@ -903,7 +1046,11 @@ class BatchEODEngine:
                     "channel": raw_rows[i]["pay_fmt"],
                     "risk_score": round(float(probs[i]), 4),
                     "flagged": bool(flagged_mask[i]),
-                    "stage": "Phát hiện trực tiếp" if seed_mask[i] else ("Mở rộng liên đới" if exp_mask[i] else "An toàn"),
+                    "stage": (
+                        "Phát hiện trực tiếp"
+                        if seed_mask[i]
+                        else ("Mở rộng liên đới" if exp_mask[i] else ("Truy ngược lịch sử" if back_mask[i] else "An toàn"))
+                    ),
                 }
                 for i in np.argsort(-probs)[:120]
             ],

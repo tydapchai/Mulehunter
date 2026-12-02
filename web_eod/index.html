@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Mulish:wght@600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=5" />
+  <link rel="stylesheet" href="/styles.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
@@ -256,9 +256,10 @@
           </div>
           <div class="filter-row">
             <select id="filter-stage" class="filter-select" aria-label="Lọc tầng phát hiện">
-              <option value="ALL">Tất cả cảnh báo (Trực tiếp + Liên đới)</option>
+              <option value="ALL">Tất cả cảnh báo (Trực tiếp + Liên đới + Truy ngược)</option>
               <option value="Phát hiện trực tiếp">Chỉ Phát hiện trực tiếp (Vòng 1)</option>
               <option value="Mở rộng liên đới">Chỉ Mở rộng liên đới (Vòng 2)</option>
+              <option value="Truy ngược lịch sử">Chỉ Truy ngược lịch sử (Sao kê)</option>
               <option value="SUB400">Chia nhỏ &lt; 400 triệu VNĐ</option>
             </select>
             <button type="button" class="btn-primary" id="btn-export-str-alerts">Xuất hồ sơ STR</button>
@@ -309,8 +310,10 @@
               <strong id="graph-active-title">#AML-804</strong>
               <div class="graph-legend">
                 <span><i class="legend-dot" style="background:#BF0715"></i>Rủi ro cao (&ge;0.75)</span>
-                <span><i class="legend-dot" style="background:#00685F"></i>Phát hiện trực tiếp (nét liền)</span>
-                <span><i class="legend-dot" style="background:#D97706"></i>Mở rộng liên đới (nét đứt)</span>
+                <span><i class="legend-dot" style="background:#00685F"></i>Trực tiếp</span>
+                <span><i class="legend-dot" style="background:#D97706"></i>Liên đới</span>
+                <span><i class="legend-dot" style="background:#4F46E5"></i>Truy ngược</span>
+                <span><i class="legend-dot" style="background:#94A3B8"></i>Sao kê (+1 hop)</span>
               </div>
             </div>
             <div id="cy-graph"></div>
@@ -423,7 +426,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/assets/g6.min.js"></script>
-  <script src="/graph_view.js?v=7"></script>
-  <script src="/app.js?v=7"></script>
+  <script src="/graph_view.js?v=8"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>

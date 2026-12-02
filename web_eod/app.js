@@ -121,7 +121,7 @@
       document.getElementById("hero-ring-meta").textContent =
         `${topRing.account_count} tài khoản trung gian · ${topRing.tx_count} giao dịch · Tổng ${fmtVndShort(topRing.total_vnd)}`;
       document.getElementById("hero-ring-stage").textContent =
-        `${topRing.seed_count} trực tiếp + ${topRing.expanded_count} liên đới · Risk ${topRing.max_risk.toFixed(2)}`;
+        `${topRing.seed_count} trực tiếp · ${topRing.expanded_count} liên đới${topRing.backtraced_count ? ` · ${topRing.backtraced_count} truy ngược` : ""} · Risk ${topRing.max_risk.toFixed(2)}`;
       const badge = document.getElementById("hero-ring-badge");
       badge.className = `status-pill ${isFrozen ? "mint" : "danger"}`;
       badge.innerHTML = `<span class="dot"></span><span>${isFrozen ? "Đã khoanh vùng" : topRing.severity}</span>`;
@@ -138,7 +138,8 @@
     document.getElementById("kpi-total-tx").textContent = fmtInt(s.total_transactions);
     document.getElementById("kpi-latency").textContent = `Quét xong trong ${d.latency_ms} ms`;
     document.getElementById("kpi-flagged").textContent = fmtInt(s.flagged_count);
-    document.getElementById("kpi-stage-split").textContent = `${s.seed_v1_count} trực tiếp + ${s.expanded_v2_count} liên đới`;
+    document.getElementById("kpi-stage-split").textContent =
+      `${s.seed_v1_count} trực tiếp · ${s.expanded_v2_count} liên đới${s.backtraced_count ? ` · ${s.backtraced_count} truy ngược` : ""}`;
     document.getElementById("kpi-rings").textContent = fmtInt(s.ring_count);
     document.getElementById("kpi-clean-pct").textContent = `${s.clean_pass_pct}% giao dịch sạch`;
     document.getElementById("kpi-risk-vnd").textContent = fmtVndShort(s.total_risk_vnd);
@@ -260,7 +261,11 @@
     if (!d) return;
     const q = state.searchQuery.toLowerCase();
     let list = d.alerts || [];
-    if (state.stageFilter === "Phát hiện trực tiếp" || state.stageFilter === "Mở rộng liên đới") {
+    if (
+      state.stageFilter === "Phát hiện trực tiếp" ||
+      state.stageFilter === "Mở rộng liên đới" ||
+      state.stageFilter === "Truy ngược lịch sử"
+    ) {
       list = list.filter((a) => a.stage === state.stageFilter);
     } else if (state.stageFilter === "SUB400") {
       list = list.filter((a) => a.amount_vnd < 400_000_000);
@@ -281,7 +286,12 @@
     const tbody = document.getElementById("alerts-tbody");
     tbody.innerHTML = list
       .map((a) => {
-        const pillCls = a.stage === "Phát hiện trực tiếp" ? "danger" : "warning";
+        const pillCls =
+          a.stage === "Phát hiện trực tiếp"
+            ? "danger"
+            : a.stage === "Truy ngược lịch sử"
+            ? "info"
+            : "warning";
         return `
         <tr data-open-ring="${esc(a.ring_id)}">
           <th>${esc(a.tx_id)}</th>
@@ -289,7 +299,7 @@
           <td data-label="Ổ / Cụm" class="mono" style="color:var(--primary);font-weight:600;">${esc(a.ring_id)}</td>
           <td data-label="Nguồn → Đích" class="mono">${esc(a.src)} → ${esc(a.dst)}</td>
           <td data-label="Giá trị" class="mono">${esc(fmtVndShort(a.amount_vnd))}</td>
-          <td data-label="Risk Score" class="mono" style="font-weight:600;color:${a.risk_score >= 0.75 ? "var(--danger)" : "var(--warning)"}">${a.risk_score.toFixed(4)}</td>
+          <td data-label="Risk Score" class="mono" style="font-weight:600;color:${a.risk_score >= 0.75 ? "var(--danger)" : a.stage === "Truy ngược lịch sử" ? "#4338CA" : "var(--warning)"}">${a.risk_score.toFixed(4)}</td>
           <td data-label="Tầng"><span class="status-pill ${pillCls}"><span class="dot"></span><span>${esc(a.stage)}</span></span></td>
           <td data-label="Lý do AI">${esc(a.reasons[0] || "")}</td>
         </tr>`;
@@ -309,7 +319,14 @@
     }
     document.getElementById("flow-tbody").innerHTML = list
       .map((t) => {
-        const pill = t.stage === "Phát hiện trực tiếp" ? "danger" : t.stage === "Mở rộng liên đới" ? "warning" : "mint";
+        const pill =
+          t.stage === "Phát hiện trực tiếp"
+            ? "danger"
+            : t.stage === "Mở rộng liên đới"
+            ? "warning"
+            : t.stage === "Truy ngược lịch sử"
+            ? "info"
+            : "mint";
         return `
         <tr>
           <th>${esc(t.tx_id)}</th>
@@ -325,7 +342,7 @@
       .join("");
   }
 
-  // ---------- Ring Graph Explorer (Cytoscape.js) ----------
+  // ---------- Ring Graph Explorer (AntV G6 v5) ----------
   function renderRingList() {
     const rings = state.data?.rings || [];
     const frozen = state.data?.frozen_rings || [];
@@ -341,7 +358,7 @@
             <span class="status-pill ${isFrozen ? "mint" : "danger"}"><span class="dot"></span><span>${isFrozen ? "Đã khóa" : r.max_risk.toFixed(2)}</span></span>
           </div>
           <div style="font-size:12px;font-weight:500;color:var(--on-surface);margin-bottom:2px;">${esc(r.topology)}</div>
-          <div style="font-size:11px;color:var(--on-surface-variant);" class="num">${r.account_count} TK · ${r.tx_count} GD · ${esc(fmtVndShort(r.total_vnd))}</div>
+          <div style="font-size:11px;color:var(--on-surface-variant);" class="num">${r.account_count} TK · ${r.tx_count} GD${r.context_tx_count ? ` (+${r.context_tx_count} sao kê)` : ""} · ${esc(fmtVndShort(r.total_vnd))}</div>
         </button>`;
       })
       .join("");
@@ -354,14 +371,15 @@
       <div class="section-title">Tổng quan ${esc(ring.ring_id)}</div>
       <div class="model-kv-list">
         <div class="model-kv"><span class="k">Mô hình đường dây</span><span class="v">${esc(ring.topology)}</span></div>
-        <div class="model-kv"><span class="k">Tài khoản liên quan</span><span class="v">${ring.account_count}</span></div>
-        <div class="model-kv"><span class="k">Trực tiếp / Liên đới</span><span class="v teal">${ring.seed_count} / +${ring.expanded_count}</span></div>
-        <div class="model-kv"><span class="k">Tổng dòng tiền</span><span class="v">${esc(fmtVndShort(ring.total_vnd))}</span></div>
+        <div class="model-kv"><span class="k">Tài khoản gắn cờ</span><span class="v">${ring.account_count}</span></div>
+        <div class="model-kv"><span class="k">Trực tiếp / Liên đới / Truy ngược</span><span class="v teal">${ring.seed_count} / +${ring.expanded_count} / +${ring.backtraced_count || 0}</span></div>
+        <div class="model-kv"><span class="k">Sao kê bổ sung (+1 hop)</span><span class="v">${ring.context_tx_count || 0} giao dịch</span></div>
+        <div class="model-kv"><span class="k">Tổng dòng tiền gắn cờ</span><span class="v">${esc(fmtVndShort(ring.total_vnd))}</span></div>
         <div class="model-kv"><span class="k">Điểm rủi ro đỉnh</span><span class="v" style="color:var(--danger)">${ring.max_risk.toFixed(4)}</span></div>
       </div>
       <div class="section-title" style="margin-top:6px;">Dấu hiệu AI nổi bật</div>
       ${(topEdge?.reasons || []).map((rs) => `<div class="reason-pill">${esc(rs)}</div>`).join("")}
-      <div style="font-size:11px;color:var(--outline);margin-top:4px;">Mẹo: Di chuột hoặc bấm vào bất kỳ thẻ tài khoản / mũi tên nào để làm nổi bật đường đi dòng tiền &amp; xem chi tiết.</div>
+      <div style="font-size:11px;color:var(--outline);margin-top:4px;">Mẹo: Bấm nút <strong>+ Mở rộng sao kê</strong> ở góc trên bên trái đồ thị để hiện thêm toàn bộ giao dịch lịch sử nối trực tiếp (+1 hop) với tài khoản tâm ổ.</div>
     `;
   }
 
@@ -379,15 +397,18 @@
       state.cy = window.MuleFlowGraph.create(document.getElementById("cy-graph"), {
         onSelectOverview: (r) => renderRingOverview(r),
         onSelectNode: (d, r) => {
+          const note = d.is_context
+            ? `Tài khoản này xuất hiện trong sao kê lịch sử (+1 hop) nối trực tiếp với tâm ổ ${esc(r.ring_id)} nhưng điểm AI dưới ngưỡng tự động — hiển thị để điều tra viên đối chiếu.`
+            : `Nút này thuộc mạng lưới ${esc(r.ring_id)} được gom cụm tự động bởi Truy vết 2 vòng & Truy ngược sao kê lịch sử.`;
           document.getElementById("graph-inspector").innerHTML = `
             <div class="section-title">Tài khoản: ${esc(d.bank)} · ${esc(d.account)}</div>
             <div class="model-kv-list">
               <div class="model-kv"><span class="k">Vai trò đồ thị</span><span class="v teal">${esc(d.role)}</span></div>
-              <div class="model-kv"><span class="k">Risk đỉnh</span><span class="v" style="color:var(--danger)">${Number(d.risk).toFixed(4)}</span></div>
+              <div class="model-kv"><span class="k">Risk đỉnh</span><span class="v" style="color:${d.is_context ? "var(--on-surface-variant)" : "var(--danger)"}">${Number(d.risk).toFixed(4)}</span></div>
               <div class="model-kv"><span class="k">Bậc vào (Fan-in)</span><span class="v">${d.in_deg}</span></div>
               <div class="model-kv"><span class="k">Bậc ra (Fan-out)</span><span class="v">${d.out_deg}</span></div>
             </div>
-            <div class="reason-pill">Nút này thuộc mạng lưới ${esc(r.ring_id)} được gom cụm tự động bởi Graph-Guided 2-Pass trong cùng ngày đối soát.</div>
+            <div class="reason-pill">${note}</div>
           `;
         },
         onSelectEdge: (d) => {
@@ -396,7 +417,7 @@
             <div class="model-kv-list">
               <div class="model-kv"><span class="k">Thời gian</span><span class="v">${esc(d.timestamp)}</span></div>
               <div class="model-kv"><span class="k">Giá trị</span><span class="v">${esc(fmtVndShort(d.amount_vnd))}</span></div>
-              <div class="model-kv"><span class="k">Risk Score</span><span class="v" style="color:var(--danger)">${Number(d.risk).toFixed(4)}</span></div>
+              <div class="model-kv"><span class="k">Risk Score</span><span class="v" style="color:${d.is_context ? "var(--on-surface-variant)" : "var(--danger)"}">${Number(d.risk).toFixed(4)}</span></div>
               <div class="model-kv"><span class="k">Tầng phát hiện</span><span class="v teal">${esc(d.stage)}</span></div>
               <div class="model-kv"><span class="k">Kênh</span><span class="v">${esc(d.channel)}</span></div>
             </div>
