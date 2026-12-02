@@ -299,7 +299,7 @@
           <td data-label="Ổ / Cụm" class="mono" style="color:var(--primary);font-weight:600;">${esc(a.ring_id)}</td>
           <td data-label="Nguồn → Đích" class="mono">${esc(a.src)} → ${esc(a.dst)}</td>
           <td data-label="Giá trị" class="mono">${esc(fmtVndShort(a.amount_vnd))}</td>
-          <td data-label="Risk Score" class="mono" style="font-weight:600;color:${a.risk_score >= 0.75 ? "var(--danger)" : a.stage === "Truy ngược lịch sử" ? "#4338CA" : "var(--warning)"}">${a.risk_score.toFixed(4)}</td>
+          <td data-label="Risk Score" class="mono" style="font-weight:600;color:${a.risk_score >= 0.50 ? "var(--danger)" : a.stage === "Truy ngược lịch sử" ? "#4338CA" : "var(--warning)"}">${a.risk_score.toFixed(4)}</td>
           <td data-label="Tầng"><span class="status-pill ${pillCls}"><span class="dot"></span><span>${esc(a.stage)}</span></span></td>
           <td data-label="Lý do AI">${esc(a.reasons[0] || "")}</td>
         </tr>`;

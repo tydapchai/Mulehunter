@@ -337,7 +337,7 @@ window.MuleFlowGraph = (() => {
             innerHTML: (d) => {
               const nd = d.data || {};
               const bs = getBankStyle(nd.bank);
-              const isHigh = !nd.is_context && Number(nd.risk || 0) >= 0.75;
+              const isHigh = !nd.is_context && Number(nd.risk || 0) >= 0.50;
               const isCtx = Boolean(nd.is_context);
               const acc = String(nd.account || "");
               const shortAcc = acc.length > 9 ? `${acc.slice(0, 4)}…${acc.slice(-3)}` : acc;

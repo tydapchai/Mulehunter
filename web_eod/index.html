@@ -307,7 +307,7 @@
             <div class="graph-canvas-bar">
               <strong id="graph-active-title">#AML-804</strong>
               <div class="graph-legend">
-                <span><i class="legend-dot" style="background:#BF0715"></i>Rủi ro cao (&ge;0.75)</span>
+                <span><i class="legend-dot" style="background:#BF0715"></i>Rủi ro cao (&ge;0.50)</span>
                 <span><i class="legend-dot" style="background:#00685F"></i>Trực tiếp</span>
                 <span><i class="legend-dot" style="background:#D97706"></i>Liên đới</span>
                 <span><i class="legend-dot" style="background:#4F46E5"></i>Truy ngược</span>
@@ -360,23 +360,24 @@
         <div class="page-toolbar">
           <div>
             <h1 class="page-title">Ngưỡng rủi ro &amp; Mô hình Batch EOD tối ưu</h1>
-            <p class="page-sub">Khóa cứng duy nhất cấu hình Quán quân đã kiểm chứng trên 762.103 giao dịch Test (0% gian lận dữ liệu).</p>
+            <p class="page-sub">Khóa cứng cấu hình Quán quân Calibrated Soft Vote kiểm chứng trên 863.900 giao dịch Test cắt trọn ngày (0% rò rỉ dữ liệu).</p>
           </div>
-          <span class="status-pill mint"><span class="dot"></span><span>Đang kích hoạt · Composite 79,28 / 100</span></span>
+          <span class="status-pill mint"><span class="dot"></span><span>Đang kích hoạt · Test F1 = 0,7894</span></span>
         </div>
-        <article class="card" style="max-width:680px;">
+        <article class="card" style="max-width:700px;">
           <div class="card-head">
-            <h3 class="card-title-sm">Ensemble (55% XGBoost + 45% CatBoost) + Graph-Guided 2-Pass</h3>
-            <span class="status-pill mint"><span class="dot"></span><span>F1 = 0,8178</span></span>
+            <h3 class="card-title-sm">Calibrated Soft Vote (50% XGBoost + 50% LightGBM) + Truy vết 2 vòng</h3>
+            <span class="status-pill mint"><span class="dot"></span><span>Val F1 = 0,7099</span></span>
           </div>
           <div class="model-kv-list">
-            <div class="model-kv"><span class="k">Đặc trưng đầu vào</span><span class="v">60 features (USD + Welford Var(TS) + EOD Reverse Scan)</span></div>
-            <div class="model-kv"><span class="k">Ngưỡng Vòng 1 (th_seed)</span><span class="v">0.6491</span></div>
-            <div class="model-kv"><span class="k">Ngưỡng Vòng 2 mở rộng đồ thị (th_low)</span><span class="v">0.3500 (cửa sổ 24 giờ)</span></div>
-            <div class="model-kv"><span class="k">Precision trên tập Test (762.103 GD)</span><span class="v teal">93,86% (chỉ 74 báo động giả · 99,990% sạch)</span></div>
-            <div class="model-kv"><span class="k">Recall trên tập Test</span><span class="v">72,45% (1.131 / 1.561 ca rửa tiền)</span></div>
-            <div class="model-kv"><span class="k">ROC-AUC / PR-AUC</span><span class="v">0,9929 / 0,7920</span></div>
-            <div class="model-kv"><span class="k">Vượt bài báo IBM Research (ICAIF 2024)</span><span class="v teal">+17,01% F1 (0,8178 vs 0,6477)</span></div>
+            <div class="model-kv"><span class="k">Đặc trưng đầu vào</span><span class="v">60 đặc trưng Batch EOD (USD + Welford Var(TS) + EOD Reverse Scan)</span></div>
+            <div class="model-kv"><span class="k">Hiệu chuẩn xác suất</span><span class="v">Sigmoid Calibration trên 3-fold OOF theo ngày</span></div>
+            <div class="model-kv"><span class="k">Ngưỡng Phát hiện trực tiếp (Vòng 1)</span><span class="v">0.3346 (chọn trên tập Val)</span></div>
+            <div class="model-kv"><span class="k">Ngưỡng Mở rộng liên đới (Vòng 2)</span><span class="v">0.0500 (cửa sổ 24 giờ, chặn super-node &le; 80)</span></div>
+            <div class="model-kv"><span class="k">Ngưỡng Truy ngược sao kê lịch sử</span><span class="v">0.0300 (lội ngược sao kê tâm ổ, bỏ self-loop)</span></div>
+            <div class="model-kv"><span class="k">Precision / Recall trên Test (863.900 GD)</span><span class="v teal">88,20% / 71,45% (TP 1.151 · FP 154)</span></div>
+            <div class="model-kv"><span class="k">Precision / Recall trên Val (482.773 GD)</span><span class="v">97,41% / 55,84% (chỉ 8 báo động giả)</span></div>
+            <div class="model-kv"><span class="k">ROC-AUC / PR-AUC (Test)</span><span class="v">0,9913 / 0,7661 (2 ngày đại diện: F1 0,6496)</span></div>
           </div>
         </article>
       </section>
@@ -411,7 +412,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/assets/g6.min.js"></script>
-  <script src="/graph_view.js?v=10"></script>
-  <script src="/app.js?v=10"></script>
+  <script src="/graph_view.js?v=11"></script>
+  <script src="/app.js?v=11"></script>
 </body>
 </html>

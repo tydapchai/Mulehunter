@@ -1,0 +1,317 @@
+{
+  "experiment": "mulehunter_batch_eod_ensemble_hi_small",
+  "dataset": "HI-Small_Trans.csv",
+  "evaluation_note": "Test metrics are exploratory; select candidates using validation only.",
+  "scoring_assumption": "Same-day future/EOD features assume scoring after the transaction day closes.",
+  "split_days": {
+    "train_end_exclusive": 19242,
+    "model_select_end_exclusive": 19243,
+    "val_end_exclusive": 19244
+  },
+  "split_summary": {
+    "train": {
+      "rows": 3248921,
+      "row_share": 0.6397598036368147,
+      "target_row_share": 0.6,
+      "positives": 2530,
+      "prevalence": 0.0007787200735259491,
+      "first_day_utc": "2022-09-01",
+      "last_day_utc": "2022-09-06",
+      "days": 6
+    },
+    "model_select": {
+      "rows": 482751,
+      "row_share": 0.09506069398593439,
+      "target_row_share": 0.1,
+      "positives": 497,
+      "prevalence": 0.001029516251649401,
+      "first_day_utc": "2022-09-07",
+      "last_day_utc": "2022-09-07",
+      "days": 1
+    },
+    "val": {
+      "rows": 482773,
+      "row_share": 0.09506502610594593,
+      "target_row_share": 0.15,
+      "positives": 539,
+      "prevalence": 0.0011164667452405169,
+      "first_day_utc": "2022-09-08",
+      "last_day_utc": "2022-09-08",
+      "days": 1
+    },
+    "test": {
+      "rows": 863900,
+      "row_share": 0.1701144762713049,
+      "target_row_share": 0.15,
+      "positives": 1611,
+      "prevalence": 0.0018647991665702048,
+      "first_day_utc": "2022-09-09",
+      "last_day_utc": "2022-09-18",
+      "days": 10
+    }
+  },
+  "split_target_row_shares": {
+    "train": 0.6,
+    "model_select": 0.1,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "daily_data_profile": [
+    {
+      "day_id": 19236,
+      "date_utc": "2022-09-01",
+      "split": "train",
+      "rows": 1114921,
+      "positives": 322,
+      "prevalence": 0.0002888097004182359
+    },
+    {
+      "day_id": 19237,
+      "date_utc": "2022-09-02",
+      "split": "train",
+      "rows": 754449,
+      "positives": 408,
+      "prevalence": 0.0005407920217271148
+    },
+    {
+      "day_id": 19238,
+      "date_utc": "2022-09-03",
+      "split": "train",
+      "rows": 207382,
+      "positives": 391,
+      "prevalence": 0.0018854095340964981
+    },
+    {
+      "day_id": 19239,
+      "date_utc": "2022-09-04",
+      "split": "train",
+      "rows": 207430,
+      "positives": 407,
+      "prevalence": 0.0019621076989827894
+    },
+    {
+      "day_id": 19240,
+      "date_utc": "2022-09-05",
+      "split": "train",
+      "rows": 482650,
+      "positives": 471,
+      "prevalence": 0.0009758624261887496
+    },
+    {
+      "day_id": 19241,
+      "date_utc": "2022-09-06",
+      "split": "train",
+      "rows": 482089,
+      "positives": 531,
+      "prevalence": 0.0011014563700893403
+    },
+    {
+      "day_id": 19242,
+      "date_utc": "2022-09-07",
+      "split": "model_select",
+      "rows": 482751,
+      "positives": 497,
+      "prevalence": 0.001029516251649401
+    },
+    {
+      "day_id": 19243,
+      "date_utc": "2022-09-08",
+      "split": "val",
+      "rows": 482773,
+      "positives": 539,
+      "prevalence": 0.0011164667452405169
+    },
+    {
+      "day_id": 19244,
+      "date_utc": "2022-09-09",
+      "split": "test",
+      "rows": 654467,
+      "positives": 514,
+      "prevalence": 0.0007853719133279447
+    },
+    {
+      "day_id": 19245,
+      "date_utc": "2022-09-10",
+      "split": "test",
+      "rows": 208325,
+      "positives": 442,
+      "prevalence": 0.002121684867394696
+    },
+    {
+      "day_id": 19246,
+      "date_utc": "2022-09-11",
+      "split": "test",
+      "rows": 396,
+      "positives": 232,
+      "prevalence": 0.5858585858585859
+    },
+    {
+      "day_id": 19247,
+      "date_utc": "2022-09-12",
+      "split": "test",
+      "rows": 281,
+      "positives": 170,
+      "prevalence": 0.604982206405694
+    },
+    {
+      "day_id": 19248,
+      "date_utc": "2022-09-13",
+      "split": "test",
+      "rows": 184,
+      "positives": 106,
+      "prevalence": 0.5760869565217391
+    },
+    {
+      "day_id": 19249,
+      "date_utc": "2022-09-14",
+      "split": "test",
+      "rows": 121,
+      "positives": 70,
+      "prevalence": 0.5785123966942148
+    },
+    {
+      "day_id": 19250,
+      "date_utc": "2022-09-15",
+      "split": "test",
+      "rows": 46,
+      "positives": 28,
+      "prevalence": 0.6086956521739131
+    },
+    {
+      "day_id": 19251,
+      "date_utc": "2022-09-16",
+      "split": "test",
+      "rows": 46,
+      "positives": 26,
+      "prevalence": 0.5652173913043478
+    },
+    {
+      "day_id": 19252,
+      "date_utc": "2022-09-17",
+      "split": "test",
+      "rows": 23,
+      "positives": 15,
+      "prevalence": 0.6521739130434783
+    },
+    {
+      "day_id": 19253,
+      "date_utc": "2022-09-18",
+      "split": "test",
+      "rows": 11,
+      "positives": 8,
+      "prevalence": 0.7272727272727273
+    }
+  ],
+  "data_quality_warnings": [
+    "8 days have fewer than 1000 rows; their per-day metrics are low-confidence and should not be pooled as representative days."
+  ],
+  "oof_split": {
+    "fold_count": 3,
+    "holdout_rows": 1172169,
+    "holdout_train_row_share": 0.3607871659544815,
+    "holdout_first_day": 19239,
+    "holdout_last_day": 19241,
+    "folds": [
+      {
+        "fold": 1,
+        "train_rows": 2076752,
+        "holdout_rows": 207430,
+        "holdout_positives": 407,
+        "holdout_date_utc": "2022-09-04"
+      },
+      {
+        "fold": 2,
+        "train_rows": 2284182,
+        "holdout_rows": 482650,
+        "holdout_positives": 471,
+        "holdout_date_utc": "2022-09-05"
+      },
+      {
+        "fold": 3,
+        "train_rows": 2766832,
+        "holdout_rows": 482089,
+        "holdout_positives": 531,
+        "holdout_date_utc": "2022-09-06"
+      }
+    ]
+  },
+  "oof_holdout_start_day": 19239,
+  "models": [
+    "xgboost",
+    "catboost",
+    "lightgbm",
+    "gnn"
+  ],
+  "ensemble_candidate_count": 55,
+  "csv_files": {
+    "oof_predictions": "mulehunter_batch_eod_ensemble_hi_small_predictions_oof.csv",
+    "test_predictions": "mulehunter_batch_eod_ensemble_hi_small_predictions_test.csv.gz",
+    "metrics": "mulehunter_batch_eod_ensemble_hi_small_metrics.csv",
+    "ensemble_config": "mulehunter_batch_eod_ensemble_hi_small_ensemble_config.csv",
+    "daily_metrics": "mulehunter_batch_eod_ensemble_hi_small_daily_metrics.csv",
+    "threshold_analysis": "mulehunter_batch_eod_ensemble_hi_small_threshold_analysis.csv",
+    "feature_importance": "mulehunter_batch_eod_ensemble_hi_small_feature_importance.csv"
+  },
+  "features": [
+    "log_amt_usd_paid",
+    "log_amt_usd_rec",
+    "fx_diff_usd",
+    "same_bank",
+    "same_curr",
+    "self_loop",
+    "payment_format",
+    "pay_currency",
+    "rec_currency",
+    "hour_sin",
+    "hour_cos",
+    "day_of_week",
+    "src_out_cnt",
+    "src_in_cnt",
+    "dst_out_cnt",
+    "dst_in_cnt",
+    "src_fan_out_peers",
+    "src_fan_in_peers",
+    "dst_fan_out_peers",
+    "dst_fan_in_peers",
+    "src_log_out_sum_usd",
+    "src_log_in_sum_usd",
+    "dst_log_out_sum_usd",
+    "dst_log_in_sum_usd",
+    "src_pass_through_ratio_usd",
+    "dst_pass_through_ratio_usd",
+    "src_dt_last_out",
+    "src_dt_last_in_passthrough",
+    "dst_dt_last_in",
+    "src_passthrough_amt_match_usd",
+    "amt_vs_src_out_mean_usd",
+    "amt_vs_dst_in_mean_usd",
+    "pair_repeat_cnt",
+    "reverse_2cycle_cnt",
+    "src_out_cnt_1h",
+    "src_in_cnt_1h",
+    "dst_out_cnt_1h",
+    "dst_in_cnt_1h",
+    "src_log_out_sum_1h_usd",
+    "src_log_in_sum_1h_usd",
+    "dst_log_out_sum_1h_usd",
+    "dst_log_in_sum_1h_usd",
+    "src_burst_ratio_1h",
+    "dst_burst_ratio_1h",
+    "src_log_var_ts_out",
+    "src_log_var_ts_in",
+    "dst_log_var_ts_out",
+    "dst_log_var_ts_in",
+    "src_ratio_out_usd",
+    "dst_ratio_in_usd",
+    "dst_eod_future_out_cnt",
+    "dst_eod_future_out_sum_usd",
+    "dst_eod_next_out_dt",
+    "dst_eod_next_out_amt_match_usd",
+    "dst_eod_future_out_ratio_usd",
+    "src_eod_future_out_cnt",
+    "src_eod_next_out_dt",
+    "eod_same_day_reverse_2cycle",
+    "dst_eod_day_total_in_cnt",
+    "src_eod_day_total_out_cnt"
+  ]
+}

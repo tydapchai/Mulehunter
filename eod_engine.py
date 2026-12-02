@@ -1,6 +1,7 @@
 """
-MuleHunter AI — Real Batch EOD Inference Engine (60 Features + XGBoost + Graph-Guided 2-Pass).
-Loads the trained model from output/2.0_v5/mulehunter_batch_eod_ibm/mulehunter_batch_eod_ibm_xgb.json
+MuleHunter AI — Real Batch EOD Inference Engine
+60 Features + Calibrated Soft Vote (50% XGBoost + 50% LightGBM) + Graph-Guided 2-Pass + Retroactive Back-Tracing.
+Loads the trained kwan_exp HI-Small models from kwan_exp/output/
 and scores uploaded EOD CSV logs (supports both IBM AML format and Vietnam MoMo/Interbank VND logs).
 """
 from __future__ import annotations
@@ -17,18 +18,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-# Auto-add local .deps so xgboost & numpy load without manual PYTHONPATH
+# Auto-add local .deps so xgboost, lightgbm & numpy load without manual PYTHONPATH
 ROOT_DIR = Path(__file__).resolve().parent
 DEPS_DIR = ROOT_DIR / ".deps"
 if DEPS_DIR.exists() and str(DEPS_DIR) not in sys.path:
     sys.path.insert(0, str(DEPS_DIR))
 
+import lightgbm as lgb
 import numpy as np
 import xgboost as xgb
 
-MODEL_DIR = ROOT_DIR / "output" / "2.0_v5" / "mulehunter_batch_eod_ibm"
-XGB_MODEL_PATH = MODEL_DIR / "mulehunter_batch_eod_ibm_xgb.json"
-REPORT_PATH = MODEL_DIR / "mulehunter_batch_eod_ibm_report.json"
+MODEL_DIR = ROOT_DIR / "kwan_exp" / "output"
+XGB_MODEL_PATH = MODEL_DIR / "mulehunter_batch_eod_ensemble_hi_small_xgboost.json"
+LGB_MODEL_PATH = MODEL_DIR / "mulehunter_batch_eod_ensemble_hi_small_lightgbm.txt"
+ENSEMBLE_CONFIG_PATH = MODEL_DIR / "mulehunter_batch_eod_ensemble_hi_small_ensemble_config.csv"
+GRAPH_2PASS_REPORT_PATH = MODEL_DIR / "mulehunter_batch_eod_ensemble_hi_small_graph_2pass_report.json"
 
 FX_TO_USD = {
     "US Dollar": 1.0,
@@ -137,28 +141,75 @@ def _pick_col(row: dict[str, str], *candidates: str, default: str = "") -> str:
     return default
 
 
+def _logit(p: np.ndarray) -> np.ndarray:
+    clipped = np.clip(np.asarray(p, dtype=np.float64), 1e-6, 1.0 - 1e-6)
+    return np.log(clipped / (1.0 - clipped))
+
+
+def _sigmoid(z: np.ndarray) -> np.ndarray:
+    return 1.0 / (1.0 + np.exp(-np.clip(z, -60.0, 60.0)))
+
+
 class BatchEODEngine:
     def __init__(self) -> None:
-        self.booster = xgb.Booster()
-        self.booster.load_model(str(XGB_MODEL_PATH))
-        self.report_meta = json.loads(REPORT_PATH.read_text(encoding="utf-8")) if REPORT_PATH.exists() else {}
+        self.xgb_booster = xgb.Booster()
+        self.xgb_booster.load_model(str(XGB_MODEL_PATH))
+        # Normalize CRLF -> LF so LightGBM C++ parser reads cleanly on Windows git checkouts
+        lgb_model_str = LGB_MODEL_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.lgb_booster = lgb.Booster(model_str=lgb_model_str)
+
+        # Load exact Sigmoid Calibration parameters & 50/50 ensemble weights from ensemble_config.csv
+        self.cal_xgb = (0.9901576471722512, -2.043941828095477)
+        self.cal_lgb = (0.9862898933030108, -2.20458326647512)
+        self.ens_weights = {"xgboost": 0.5, "lightgbm": 0.5}
+        if ENSEMBLE_CONFIG_PATH.exists():
+            with ENSEMBLE_CONFIG_PATH.open("r", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    cid = row.get("candidate_id", "")
+                    if cid == "calibrator__xgboost":
+                        self.cal_xgb = (float(row["weight_or_coefficient"]), float(row["intercept"]))
+                    elif cid == "calibrator__lightgbm":
+                        self.cal_lgb = (float(row["weight_or_coefficient"]), float(row["intercept"]))
+                    elif cid == "calibrated_soft_vote__xgboost+lightgbm":
+                        comp = row.get("component", "")
+                        if comp in self.ens_weights:
+                            self.ens_weights[comp] = float(row["weight_or_coefficient"])
+
+        self.g2p_meta = (
+            json.loads(GRAPH_2PASS_REPORT_PATH.read_text(encoding="utf-8"))
+            if GRAPH_2PASS_REPORT_PATH.exists()
+            else {}
+        )
+        self.th_seed = round(float(self.g2p_meta.get("th_seed_2pass_val", 0.3346)), 4)
+        self.th_low = round(float(self.g2p_meta.get("th_low_2pass_val", 0.05)), 4)
+        self.th_back = 0.03
 
     def get_model_summary(self) -> dict[str, Any]:
-        # Report the EXACT model currently running locally (honest, zero hardcoded mismatch!)
-        xgb_f1 = self.report_meta.get("metrics_per_split", {}).get("2. GFP + XGBoost (GPU)", {}).get("mode_F1_balanced", {}).get("Test", {})
+        # Report the EXACT model currently running locally (100% honest, read from kwan_exp report!)
+        test_all = self.g2p_meta.get("test_all_days", {})
+        test_2p = test_all.get("2pass", {})
+        val_2p = self.g2p_meta.get("val_2pass", {})
+        rep_2p = self.g2p_meta.get("test_representative_days_only", {}).get("2pass", {})
         return {
-            "version": "XGBoost 60f · Truy vết 2 vòng",
-            "engine_badge": "XGBoost (60 đặc trưng) · Truy vết 2 vòng",
+            "version": "Calibrated XGB + LGB · Truy vết 2 vòng",
+            "engine_badge": "Calibrated Soft Vote (XGBoost + LightGBM) · Truy vết 2 vòng",
             "features_count": len(FEATURE_NAMES),
-            "test_f1_pct": round(xgb_f1.get("f1_score", 0.7650) * 100, 1),
-            "test_precision_pct": round(xgb_f1.get("precision_pct", 90.39), 1),
-            "test_recall_f1_pct": round(xgb_f1.get("recall_pct", 66.30), 1),
-            "test_pr_auc": round(xgb_f1.get("pr_auc", 0.7874), 4),
-            "test_roc_auc": round(xgb_f1.get("roc_auc", 0.9930), 4),
-            "composite_score": xgb_f1.get("COMPOSITE_SCORE_100", 75.78),
-            "kaggle_ensemble_note": "Ensemble 55% XGB + 45% CB (Kaggle): F1 81,8% · Prec 93,9%",
+            "test_f1_pct": round(test_2p.get("f1", 0.7894) * 100, 1),
+            "test_precision_pct": round(test_2p.get("precision", 0.8820) * 100, 1),
+            "test_recall_f1_pct": round(test_2p.get("recall", 0.7145) * 100, 1),
+            "val_f1_pct": round(val_2p.get("f1", 0.7099) * 100, 1),
+            "val_precision_pct": round(val_2p.get("precision", 0.9741) * 100, 1),
+            "rep_days_f1_pct": round(rep_2p.get("f1", 0.6496) * 100, 1),
+            "test_pr_auc": round(test_all.get("pr_auc", 0.7661), 4),
+            "test_roc_auc": round(test_all.get("roc_auc", 0.9913), 4),
+            "weights": self.ens_weights,
             "thresholds": {
-                "F1": {"th_seed": 0.6491, "th_low": 0.35, "th_back": 0.15, "label": "Truy vết 2 vòng + Truy ngược sao kê (0,649 / 0,35 / 0,15)"},
+                "F1": {
+                    "th_seed": self.th_seed,
+                    "th_low": self.th_low,
+                    "th_back": self.th_back,
+                    "label": f"Truy vết 2 vòng + Truy ngược sao kê ({self.th_seed:.4f} / {self.th_low:.2f} / {self.th_back:.2f})",
+                },
             },
         }
 
@@ -493,9 +544,16 @@ class BatchEODEngine:
                 next_out_amt[s] = a
                 fut_pair[(s, d)] += 1
 
-        # --- Real XGBoost Inference ---
+        # --- Real Calibrated Soft Vote Inference (50% XGBoost + 50% LightGBM) ---
         dmat = xgb.DMatrix(X, feature_names=FEATURE_NAMES)
-        probs = self.booster.predict(dmat).astype(np.float64)
+        p_xgb = self.xgb_booster.predict(dmat).astype(np.float64)
+        p_lgb = self.lgb_booster.predict(X).astype(np.float64)
+        cal_xgb = _sigmoid(self.cal_xgb[0] * _logit(p_xgb) + self.cal_xgb[1])
+        cal_lgb = _sigmoid(self.cal_lgb[0] * _logit(p_lgb) + self.cal_lgb[1])
+        probs = (
+            self.ens_weights["xgboost"] * cal_xgb
+            + self.ens_weights["lightgbm"] * cal_lgb
+        )
 
         # --- Graph-Guided 2-Pass + Retroactive Back-Tracing ---
         # Precompute total unique non-self-loop counterparties per account (super-node guard)
@@ -556,8 +614,8 @@ class BatchEODEngine:
 
             return seed_mask, expanded_mask, back_mask
 
-        seed_f1, exp_f1, back_f1 = run_2pass(0.6491, 0.35, 0.15)
-        seed_f2, exp_f2, back_f2 = run_2pass(0.5991, 0.15, 0.10)
+        seed_f1, exp_f1, back_f1 = run_2pass(self.th_seed, self.th_low, self.th_back)
+        seed_f2, exp_f2, back_f2 = run_2pass(max(0.20, self.th_seed - 0.08), 0.03, 0.02)
 
         active_mode = "F2" if str(mode).upper() == "F2" else "F1"
         seed_mask, exp_mask, back_mask = (seed_f2, exp_f2, back_f2) if active_mode == "F2" else (seed_f1, exp_f1, back_f1)
@@ -616,7 +674,7 @@ class BatchEODEngine:
                 "channel": r["pay_fmt"],
                 "risk_score": round(float(probs[i]), 4),
                 "stage": stage,
-                "severity": "Rủi ro cao" if probs[i] >= 0.75 else ("Cảnh báo" if probs[i] >= 0.45 else "Liên đới"),
+                "severity": "Rủi ro cao" if probs[i] >= 0.50 else ("Cảnh báo" if probs[i] >= 0.10 else "Liên đới"),
                 "reasons": reasons[:3],
                 "ground_truth": r["ground_truth"],
             })
@@ -770,7 +828,7 @@ class BatchEODEngine:
                     "ts": rr["ts"],
                     "channel": rr["pay_fmt"],
                     "reasons": [
-                        f"Giao dịch sao kê lịch sử nối trực tiếp với tài khoản tâm ổ (Risk {p_val:.4f}, dưới ngưỡng tự động 0,15)",
+                        f"Giao dịch sao kê lịch sử nối trực tiếp với tài khoản tâm ổ (Risk {p_val:.4f}, dưới ngưỡng tự động {self.th_back:.2f})",
                         "Hiển thị theo chế độ Mở rộng sao kê +1 hop để điều tra viên đối chiếu đầy đủ dòng tiền",
                     ],
                     "is_context": True,
@@ -812,7 +870,7 @@ class BatchEODEngine:
                 "total_vnd": total_vnd,
                 "total_usd": round(total_usd, 2),
                 "max_risk": round(max_score, 4),
-                "severity": "Rủi ro cao" if max_score >= 0.75 else "Cảnh báo",
+                "severity": "Rủi ro cao" if max_score >= 0.50 else "Cảnh báo",
                 "latest_time": comp_txs[-1]["timestamp"],
                 "nodes": cy_nodes,
                 "edges": cy_edges,
