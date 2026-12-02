@@ -301,8 +301,10 @@ def api_sample_csv(kind: str = Query("momo")) -> FileResponse:
     return FileResponse(path=str(path), filename=path.name, media_type="text/csv")
 
 
-# Mount static web assets & root index
+# Mount static web assets & presentation slides
 app.mount("/assets", StaticFiles(directory=str(WEB_DIR / "assets")), name="assets")
+if (ROOT_DIR / "slides").exists():
+    app.mount("/slides", StaticFiles(directory=str(ROOT_DIR / "slides"), html=True), name="slides")
 
 
 @app.get("/")

@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuleHunter AI — Slide Thuyết trình MoMo Talent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Mulish:wght@700;800&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F6FAF8;
+      --surface: #FFFFFF;
+      --surface-soft: #EFF5F2;
+      --border: #DCE5E1;
+      --ink: #141C1A;
+      --muted: #4C5D59;
+      --teal: #00685F;
+      --teal-soft: #E3F5F2;
+      --mint: #8DD3CB;
+      --red: #BF0715;
+      --red-soft: #FDECEC;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --indigo: #4F46E5;
+      --indigo-soft: #EEF2FF;
+      --font-head: 'Mulish', system-ui, sans-serif;
+      --font-body: 'Commissioner', system-ui, sans-serif;
+      --font-mono: 'Spline Sans Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: #0F1715;
+      font-family: var(--font-body);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    /* Viewport Stage */
+    .stage-wrap {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px 20px 64px;
+    }
+
+    .deck {
+      position: relative;
+      width: min(1280px, calc((100vh - 84px) * 16 / 9), calc(100vw - 40px));
+      aspect-ratio: 16 / 9;
+      background: var(--bg);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 44px 54px 36px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--bg);
+    }
+    .slide.active { display: flex; }
+
+    /* Decorative subtle grid on cover */
+    .slide-cover {
+      background:
+        radial-gradient(circle at 86% 18%, rgba(141, 211, 203, 0.28), transparent 44%),
+        radial-gradient(circle at 12% 92%, rgba(0, 104, 95, 0.08), transparent 40%),
+        var(--bg);
+    }
+
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--teal);
+      margin-bottom: 10px;
+    }
+    .kicker .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--teal);
+    }
+    h1, h2, h3 { font-family: var(--font-head); margin: 0; letter-spacing: -0.02em; }
+    .slide-title {
+      font-size: clamp(24px, 2.5vw, 34px);
+      font-weight: 800; line-height: 1.18; color: var(--ink);
+    }
+    .slide-sub {
+      margin-top: 8px; font-size: clamp(13px, 1.15vw, 16px);
+      color: var(--muted); line-height: 1.48; max-width: 90%;
+    }
+
+    .body {
+      flex: 1; display: flex; flex-direction: column; justify-content: center;
+      margin: 18px 0 12px; min-height: 0;
+    }
+
+    .footer {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--muted);
+      border-top: 1px solid var(--border); padding-top: 10px;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Grids & Cards */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }
+    .grid-2-wide { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: center; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 3px 10px rgba(16, 28, 26, 0.035);
+    }
+    .card.accent-teal { border-top: 4px solid var(--teal); }
+    .card.accent-red { border-top: 4px solid var(--red); }
+    .card.accent-amber { border-top: 4px solid var(--amber); }
+    .card.accent-indigo { border-top: 4px solid var(--indigo); }
+    .card.soft-teal { background: var(--teal-soft); border-color: #B7E4DD; }
+
+    .card h3 { font-size: 16px; font-weight: 800; color: var(--ink); }
+    .card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+    .stat-num {
+      font-family: var(--font-head);
+      font-size: clamp(26px, 2.8vw, 38px);
+      font-weight: 800; line-height: 1.05;
+    }
+    .stat-num.teal { color: var(--teal); }
+    .stat-num.red { color: var(--red); }
+    .stat-num.indigo { color: var(--indigo); }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; width: fit-content;
+    }
+    .pill.teal { background: var(--teal-soft); color: var(--teal); }
+    .pill.red { background: var(--red-soft); color: var(--red); }
+    .pill.amber { background: var(--amber-soft); color: #B45309; }
+    .pill.indigo { background: var(--indigo-soft); color: var(--indigo); }
+
+    /* Tables */
+    table.bench {
+      width: 100%; border-collapse: collapse;
+      background: var(--surface); border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); font-size: 13px;
+    }
+    table.bench th {
+      background: var(--surface-soft); color: var(--ink);
+      text-align: left; padding: 10px 12px; font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+    table.bench td {
+      padding: 10px 12px; border-bottom: 1px solid #EDF2F0; color: var(--ink);
+    }
+    table.bench tr:last-child td { border-bottom: none; }
+    table.bench tr.highlight { background: #E9F7F4; font-weight: 600; }
+    table.bench td.num, table.bench th.num { text-align: right; font-family: var(--font-mono); }
+
+    /* Images */
+    .img-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 8px 24px rgba(16, 28, 26, 0.08);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .img-frame img {
+      width: 100%; height: auto; max-height: 410px;
+      object-fit: contain; border-radius: 8px; display: block;
+    }
+
+    /* Flow steps */
+    .flow-row {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .flow-arrow { font-size: 20px; font-weight: 800; color: var(--teal); flex-shrink: 0; }
+    .step-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .step-list li {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 11px; padding: 11px 14px; font-size: 13.5px; line-height: 1.45;
+    }
+    .step-badge {
+      flex-shrink: 0; min-width: 26px; height: 26px; border-radius: 8px;
+      background: var(--teal); color: #fff; font-weight: 800; font-size: 12px;
+      display: flex; align-items: center; justify-content: center; font-family: var(--font-mono);
+    }
+
+    /* Legend swatches */
+    .tier-row {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px 16px;
+    }
+    .tier-line {
+      width: 44px; height: 0; flex-shrink: 0;
+    }
+
+    /* Controls Bar */
+    .controls {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(20, 28, 26, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px; padding: 6px 14px; color: #E6EFEC; z-index: 50;
+      font-size: 12.5px;
+    }
+    .ctrl-btn {
+      border: none; background: rgba(255,255,255,0.1); color: #fff;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer;
+      font-family: var(--font-body); font-size: 12px; font-weight: 600;
+    }
+    .ctrl-btn:hover { background: var(--teal); }
+    .ctrl-btn.active { background: var(--teal); }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%);
+      width: min(860px, calc(100vw - 40px));
+      background: rgba(16, 23, 21, 0.96); color: #E8F2EF;
+      border: 1px solid rgba(141, 211, 203, 0.35);
+      border-radius: 14px; padding: 14px 18px;
+      font-size: 13.5px; line-height: 1.55; display: none; z-index: 60;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    }
+    .notes-drawer.show { display: block; }
+    .notes-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mint); font-weight: 700; margin-bottom: 5px; }
+
+    /* Print to 16:9 PDF */
+    @media print {
+      @page { size: 1280px 720px landscape; margin: 0; }
+      html, body { background: #fff; overflow: visible; width: auto; height: auto; }
+      .controls, .notes-drawer { display: none !important; }
+      .stage-wrap { padding: 0; display: block; height: auto; width: auto; }
+      .deck { width: 1280px; height: auto; aspect-ratio: auto; box-shadow: none; border-radius: 0; overflow: visible; }
+      .slide {
+        position: relative !important; display: flex !important;
+        width: 1280px; height: 720px; page-break-after: always; break-after: page;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <main class="deck" id="deck">
+
+      <!-- ==================== SLIDE 1: COVER ==================== -->
+      <section class="slide slide-cover active" data-notes="Xin chào Ban Giám khảo. Hôm nay nhóm xin giới thiệu MuleHunter AI — hệ thống AI kết hợp đồ thị dòng tiền giúp ví điện tử và ngân hàng phát hiện chính xác các ổ rửa tiền đa tầng, giảm tối đa báo động giả và tự động lập hồ sơ STR chuẩn SIMO.">
+        <div></div>
+        <div class="grid-2-wide" style="gap:34px;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <span class="pill teal">MoMo Talent · Anti-Money Laundering AI</span>
+            <h1 style="font-size:clamp(38px,4.2vw,54px);font-weight:800;line-height:1.06;color:var(--ink);">
+              MuleHunter <span style="color:var(--teal);">AI</span>
+            </h1>
+            <p style="margin:0;font-size:18px;color:var(--muted);line-height:1.5;">
+              Hệ thống Phát hiện <strong>Ổ rửa tiền &amp; Tài khoản trung gian</strong> đa ngân hàng bằng <strong>Calibrated Soft Vote + Truy vết Đồ thị 3 tầng</strong>.
+            </p>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;">
+              <div class="card" style="padding:10px 14px;gap:2px;">
+                <span class="mono" style="font-size:18px;font-weight:700;color:var(--teal);">0.9913</span>
+                <span style="font-size:11px;color:var(--muted);">Test ROC-AUC</span>
+              </div>
+              <div class="card" style="padding:10px 14px;gap:2px;">
+                <span class="mono" style="font-size:18px;font-weight:700;color:var(--teal);">97,4%</span>
+                <span style="font-size:11px;color:var(--muted);">Val Precision</span>
+              </div>
+              <div class="card" style="padding:10px 14px;gap:2px;">
+                <span class="mono" style="font-size:18px;font-weight:700;color:var(--red);">14 / 14</span>
+                <span style="font-size:11px;color:var(--muted);">Phủ trọn ca mù (0 FP)</span>
+              </div>
+            </div>
+          </div>
+          <div class="img-frame">
+            <img src="assets/demo_graph_14_14.png" alt="Sơ đồ dòng tiền MuleHunter EOD" />
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI — Batch EOD &amp; Graph AML Workbench</span>
+          <span class="mono">01 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 2: PAIN POINT ==================== -->
+      <section class="slide" data-notes="Trong thực tế chống rửa tiền tại Việt Nam, tội phạm ngày càng tinh vi: chúng gom tiền lẻ tẻ trong nhiều ngày vào một tài khoản trung gian, giữ giá trị dưới ngưỡng 400 triệu VNĐ để né kiểm soát, rồi đột ngột tẩu tán ra hàng loạt ngân hàng khác chỉ trong vài phút. Các bộ luật tĩnh hiện tại rơi vào thế kẹt: hoặc để lọt ổ rửa tiền, hoặc xả ra hàng nghìn cảnh báo giả mỗi ngày.">
+        <div>
+          <div class="kicker"><span class="dot"></span>01 · Bài toán thực tế</div>
+          <h2 class="slide-title">Rửa tiền qua Tài khoản trung gian (Mule) &amp; Nỗi đau đội AML</h2>
+          <p class="slide-sub">Tội phạm tài chính không chuyển 1 cục tiền lớn — chúng chia nhỏ dưới ngưỡng 400 triệu VNĐ, gom tiền nhiều ngày rồi tẩu tán chớp nhoáng.</p>
+        </div>
+        <div class="body" style="gap:20px;">
+          <div class="flow-row">
+            <div class="card accent-amber" style="flex:1;">
+              <span class="pill amber">Giai đoạn 1 · Gom tiền (Fan-in)</span>
+              <h3>Nạp lẻ từ nhiều nguồn</h3>
+              <p>10+ tài khoản khác ngân hàng chuyển rải rác trong 3–4 ngày, chia nhỏ dưới ngưỡng báo cáo <strong>400 triệu VNĐ</strong> (Structuring).</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="card accent-red" style="flex:1;">
+              <span class="pill red">Giai đoạn 2 · Tâm ổ Mule</span>
+              <h3>Chuyển tiếp siêu tốc</h3>
+              <p>Tài khoản trung gian giữ tiền rất ngắn rồi tẩu tán đi chỉ sau <strong>1–5 phút</strong>, khớp 90–98% số tiền vừa nhận (Pass-through).</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="card accent-teal" style="flex:1;">
+              <span class="pill teal">Giai đoạn 3 · Tẩu tán (Fan-out)</span>
+              <h3>Phân tán đa ngân hàng</h3>
+              <p>Chia dòng tiền ra nhiều ngân hàng đích &amp; đổi tiền tệ để xóa dấu vết trước khi đội Tuân thủ kịp phản ứng.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <h3>Hệ thống Rule-based bị quá tải (Alert Fatigue)</h3>
+              <p>Đặt ngưỡng cứng quá chặt thì <strong>bỏ sót đường dây</strong>; nới lỏng thì bùng nổ hàng nghìn <strong>báo động giả (False Positives)</strong> mỗi ngày.</p>
+            </div>
+            <div class="card">
+              <h3>Điều tra &amp; lập hồ sơ STR thủ công mất nhiều giờ</h3>
+              <p>Chuyên viên phải tự ghép từng dòng sao kê Excel để lần ra đủ mắt xích trước khi nộp báo cáo giao dịch đáng ngờ lên <strong>SIMO</strong>.</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · Bài toán thực tế</span>
+          <span class="mono">02 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 3: WHY AI FAILS ==================== -->
+      <section class="slide" data-notes="Trên tập chuẩn IBM AML hơn 5 triệu giao dịch, cứ gần 1.000 giao dịch mới có 1 giao dịch rửa tiền. Khó hơn nữa là trong giai đoạn đầu gom tiền, từng lệnh đơn lẻ gần như không có dấu hiệu bất thường. Nếu không thiết kế đặc trưng đồ thị và quy trình kiểm thử chống rò rỉ nghiêm ngặt, mô hình sẽ thất bại ngay khi vận hành thật.">
+        <div>
+          <div class="kicker"><span class="dot"></span>02 · Thách thức cốt lõi</div>
+          <h2 class="slide-title">Vì sao các mô hình AI thông thường dễ thất bại?</h2>
+          <p class="slide-sub">Kiểm chứng trên tập chuẩn quốc tế IBM AML <code>HI-Small_Trans.csv</code> (5,08 triệu giao dịch).</p>
+        </div>
+        <div class="body">
+          <div class="grid-3">
+            <div class="card accent-red">
+              <div class="stat-num red">1 : 980</div>
+              <h3>Mất cân bằng cực đoan (0,102%)</h3>
+              <p><strong>5.078.345</strong> giao dịch nhưng chỉ có <strong>5.177</strong> ca rửa tiền. Nếu truyền thẳng <code>scale_pos_weight</code> quá lớn, cây GBDT dễ nổ gradient hoặc đẩy xác suất dồn cục sát 1.0.</p>
+            </div>
+            <div class="card accent-amber">
+              <div class="stat-num" style="color:var(--amber);">3–4 ngày</div>
+              <h3>Giai đoạn "ủ mồi" ngụy trang</h3>
+              <p>Khi tài khoản Mule mới chỉ nhận tiền lẻ tẻ và chưa tẩu tán ra ngoài, từng lệnh riêng lẻ trông giống hệt khách hàng nhận thanh toán bình thường.</p>
+            </div>
+            <div class="card accent-teal">
+              <div class="stat-num teal">0%</div>
+              <h3>Bẫy rò rỉ tương lai (Leakage)</h3>
+              <p>Chia tập ngẫu nhiên hoặc để đặc trưng nhìn trộm ngày hôm sau sẽ tạo điểm ảo trên giấy nhưng sụp đổ ngay khi chấm điểm thực tế từng ngày.</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · Thách thức dữ liệu &amp; chống rò rỉ</span>
+          <span class="mono">03 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 4: ARCHITECTURE ==================== -->
+      <section class="slide" data-notes="Để cân bằng giữa tốc độ chặn đứng và độ sâu điều tra, MuleHunter AI được thiết kế theo kiến trúc 2 tốc độ. Bên cạnh nhánh Real-Time, trọng tâm hôm nay là Batch EOD Workbench: cuối mỗi ngày, hệ thống quét toàn bộ log giao dịch, chấm điểm bằng tổ hợp AI đã hiệu chuẩn, tự động gom thành từng ổ rửa tiền trực quan và hỗ trợ điều tra viên lập hồ sơ STR chỉ với vài cú click.">
+        <div>
+          <div class="kicker"><span class="dot"></span>03 · Kiến trúc giải pháp</div>
+          <h2 class="slide-title">Kiến trúc Phòng thủ 2 Tốc độ — Trọng tâm Batch EOD Workbench</h2>
+          <p class="slide-sub">Kết hợp giám sát tức thời với đối soát sâu cuối ngày, biến file log CSV thành sơ đồ ổ rửa tiền &amp; hồ sơ STR.</p>
+        </div>
+        <div class="body" style="gap:18px;">
+          <div class="grid-2">
+            <div class="card">
+              <span class="pill teal">Luồng A · Real-Time Guard</span>
+              <h3>Chặn giao dịch tức thời (54 đặc trưng)</h3>
+              <p>100% nhân quả theo thời gian thực (0% nhìn tương lai). Đạt <strong>ROC-AUC 0,9937 · PR-AUC 0,7961 · F1 0,7769</strong>.</p>
+            </div>
+            <div class="card soft-teal">
+              <span class="pill teal">Luồng B · Batch EOD Workbench (Demo hôm nay)</span>
+              <h3>Đối soát cuối ngày &amp; Dựng ổ (60 đặc trưng)</h3>
+              <p>Chạy cuối ngày sau khi chốt sổ, quét ngược luồng tiền trong ngày, dựng đồ thị ổ rửa tiền tương tác và xuất hồ sơ STR chuẩn SIMO.</p>
+            </div>
+          </div>
+          <div class="card" style="padding:18px 22px;">
+            <div style="font-size:12px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Pipeline chạy thật trong MuleHunter EOD</div>
+            <div class="flow-row">
+              <div class="card" style="flex:1;padding:12px;background:var(--surface-soft);"><strong>1. Nạp Log EOD</strong><p style="font-size:12px;">CSV Core Banking / MoMo (hỗ trợ đa tiền tệ)</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="card" style="flex:1;padding:12px;background:var(--surface-soft);"><strong>2. 60 Đặc trưng</strong><p style="font-size:12px;">USD + GFP + Var(TS) + EOD Reverse Scan</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="card" style="flex:1;padding:12px;background:var(--surface-soft);"><strong>3. Calibrated AI</strong><p style="font-size:12px;">50% XGBoost + 50% LightGBM (OOF Sigmoid)</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="card" style="flex:1;padding:12px;background:var(--surface-soft);"><strong>4. Truy vết 3 tầng</strong><p style="font-size:12px;">Trực tiếp · Liên đới · Truy ngược · +1 hop</p></div>
+              <div class="flow-arrow">→</div>
+              <div class="card" style="flex:1;padding:12px;background:var(--teal-soft);border-color:#9EDCD4;"><strong>5. Đồ thị &amp; STR</strong><p style="font-size:12px;">Tua dòng tiền · Khoanh vùng · Xuất SIMO</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · Kiến trúc hệ thống</span>
+          <span class="mono">04 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 5: 60 FEATURES ==================== -->
+      <section class="slide" data-notes="Sức mạnh của hệ thống đến từ 60 đặc trưng được chắt lọc kỹ: chuẩn hóa toàn bộ giao dịch về USD, tính toán liên tục độ gom Fan-in, độ tán Fan-out, khớp dòng tiền Pass-through, kết hợp phương sai thời gian Welford từ nghiên cứu ICAIF 2024 của IBM và 10 đặc trưng quét ngược trong cùng ngày EOD.">
+        <div>
+          <div class="kicker"><span class="dot"></span>04 · Kỹ nghệ Đặc trưng</div>
+          <h2 class="slide-title">60 Đặc trưng Đồ thị &amp; Hành vi — Chặt chẽ 0% rò rỉ xuyên ngày</h2>
+          <p class="slide-sub">Thiết kế riêng cho bài toán phát hiện tài khoản trung gian đa ngân hàng, kết hợp chuẩn IBM ICAIF 2024.</p>
+        </div>
+        <div class="body">
+          <div class="grid-4">
+            <div class="card accent-teal">
+              <div class="stat-num teal">12</div>
+              <h3>Chuẩn hóa USD &amp; Ngữ cảnh</h3>
+              <p>Quy đổi toàn bộ giao dịch (VND, EUR, USD, JPY...) về cùng hệ quy chiếu USD, loại bỏ nhiễu tỷ giá, mã hóa chu kỳ giờ sin/cos và kênh chuyển tiền.</p>
+            </div>
+            <div class="card accent-teal">
+              <div class="stat-num teal">32</div>
+              <h3>Hồ sơ Đồ thị &amp; Cửa sổ 1h</h3>
+              <p>Đếm bậc gom <strong>Fan-in</strong>, bậc tán <strong>Fan-out</strong>, tần suất dồn dập trong 1 giờ, chu kỳ đảo chiều 2 bước và tỷ lệ khớp <strong>Pass-through</strong>.</p>
+            </div>
+            <div class="card accent-indigo">
+              <div class="stat-num indigo">6</div>
+              <h3>Welford Var(TS) (IBM 2024)</h3>
+              <p>Tính trực tuyến phương sai dấu thời gian (Welford O(1)) và tỷ trọng giá trị giao dịch trên tổng dòng tiền — bắt nhịp bất thường của bot/mule.</p>
+            </div>
+            <div class="card accent-amber">
+              <div class="stat-num" style="color:var(--amber);">10</div>
+              <h3>Quét ngược trong ngày EOD</h3>
+              <p>Chỉ quét đến <strong>23:59 cùng ngày</strong> để xem tài khoản đích có tẩu tán ngay sau khi nhận không — <strong>0% nhìn sang ngày hôm sau</strong>.</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · 60 Feature Batch EOD Engine</span>
+          <span class="mono">05 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 6: MODEL SELECTION ==================== -->
+      <section class="slide" data-notes="Thay vì chọn mô hình theo cảm tính, nhóm xây dựng khung thử nghiệm cắt trọn từng ngày, tách riêng tập chọn mô hình và tập kiểm chứng, chạy 3-fold OOF để hiệu chuẩn xác suất và đấu loại 55 tổ hợp từ 4 dòng mô hình gồm XGBoost, LightGBM, CatBoost và GraphSAGE. Kết quả, Calibrated Soft Vote kết hợp 50% XGBoost và 50% LightGBM đứng số 1 về độ ổn định, chính xác và tốc độ triển khai.">
+        <div>
+          <div class="kicker"><span class="dot"></span>05 · Thực nghiệm &amp; Chọn mô hình</div>
+          <h2 class="slide-title">Đấu loại 4 Mô hình độc lập &amp; 55 Tổ hợp Ensemble (HI-Small)</h2>
+          <p class="slide-sub">Chia tập cắt trọn ngày: Train (01–06/09) · Model Select (07/09) · Val (08/09) · Test (09–18/09) + 3-fold Temporal OOF.</p>
+        </div>
+        <div class="body">
+          <div class="grid-2-wide">
+            <div class="img-frame">
+              <img src="assets/pr_curves_kwan_exp.png" alt="Biểu đồ Test PR Curves của kwan_exp trên HI-Small" />
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="card soft-teal">
+                <span class="pill teal">Quán quân #1 trên cả Val &amp; Test</span>
+                <h3>Calibrated Soft Vote (50% XGB + 50% LGB)</h3>
+                <p>Hiệu chuẩn xác suất bằng <strong>Sigmoid Calibration trên 3-fold OOF</strong> → xác suất đầu ra trung thực, ngưỡng tối ưu chọn 100% trên Val.</p>
+              </div>
+              <table class="bench" style="font-size:12px;">
+                <thead>
+                  <tr><th>Mô hình (1-Pass)</th><th class="num">Val PR</th><th class="num">Test PR</th><th class="num">Test F1</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="highlight"><td><strong>Calibrated XGB + LGB</strong></td><td class="num">0.6650</td><td class="num">0.7661</td><td class="num">0.7459</td></tr>
+                  <tr><td>XGBoost đơn</td><td class="num">0.6607</td><td class="num">0.7626</td><td class="num">0.7408</td></tr>
+                  <tr><td>LightGBM đơn</td><td class="num">0.6585</td><td class="num">0.7602</td><td class="num">0.7361</td></tr>
+                  <tr><td>CatBoost đơn</td><td class="num">0.6217</td><td class="num">0.7408</td><td class="num">0.7067</td></tr>
+                  <tr><td>GraphSAGE (GNN)</td><td class="num">0.5015</td><td class="num">0.6534</td><td class="num">0.6047</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · Kết quả thực nghiệm kwan_exp (HI-Small)</span>
+          <span class="mono">06 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 7: 3-TIER TRACING ==================== -->
+      <section class="slide" data-notes="Một phát hiện thực tế rất hay khi nhóm kiểm thử mù là: trước khi tẩu tán, tài khoản mule thường im ắng gom tiền suốt 3 đến 4 ngày. Nếu ép AI gắn cờ ngay ngày đầu sẽ nổ hàng nghìn báo động giả. Thay vào đó, MuleHunter dùng cơ chế 3 tầng: Tầng 1 bắt cực chính xác tâm ổ khi nó ra tay; Tầng 2 tự động mở rộng liên đới 24h và lội ngược sao kê lịch sử của chính tâm ổ đó; Tầng 3 trao quyền cho điều tra viên mở thêm 1-hop sao kê chỉ bằng 1 cú click.">
+        <div>
+          <div class="kicker"><span class="dot"></span>06 · Đột phá Nghiệp vụ</div>
+          <h2 class="slide-title">Cơ chế Truy vết 3 Tầng: Giải bài toán "gom tiền im ắng"</h2>
+          <p class="slide-sub">Không ép AI đoán mò ngày đầu — khóa chính xác tâm ổ rồi truy vết hai chiều theo đồ thị giao dịch.</p>
+        </div>
+        <div class="body" style="gap:12px;">
+          <div class="tier-row">
+            <div class="tier-line" style="border-top:4px solid var(--teal);"></div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>Tầng 1 · Phát hiện trực tiếp (Vòng 1 — Seed)</strong>
+                <span class="pill teal mono">Risk ≥ 0.3346</span>
+              </div>
+              <p style="margin:4px 0 0;font-size:13px;color:var(--muted);">AI tự bắt độc lập các giao dịch tẩu tán rõ rệt nhất (Val Precision <strong>97,4%</strong>) để chỉ điểm đúng tài khoản tâm ổ mà không gây bão FP.</p>
+            </div>
+          </div>
+          <div class="tier-row">
+            <div class="tier-line" style="border-top:3.5px dashed var(--amber);"></div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>Tầng 2A · Mở rộng liên đới (Graph 2-Pass · 24h)</strong>
+                <span class="pill amber mono">Risk ≥ 0.0500</span>
+              </div>
+              <p style="margin:4px 0 0;font-size:13px;color:var(--muted);">Kéo các nhánh ngụy trang diễn ra cùng ngày hoặc 24h kế tiếp quanh tài khoản tâm ổ (chặn super-node ≤ 80 đối tác).</p>
+            </div>
+          </div>
+          <div class="tier-row">
+            <div class="tier-line" style="border-top:3.5px dashed var(--indigo);"></div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>Tầng 2B · Truy ngược sao kê lịch sử (Retroactive Back-Tracing)</strong>
+                <span class="pill indigo mono">Risk ≥ 0.0300</span>
+              </div>
+              <p style="margin:4px 0 0;font-size:13px;color:var(--muted);">Sau khi khóa tâm ổ, tự động lội ngược sao kê các ngày trước để gom đủ các lệnh nạp tiền bẩn vào hồ sơ STR (loại bỏ self-loop).</p>
+            </div>
+          </div>
+          <div class="tier-row" style="background:#F8FAFC;border-style:dashed;">
+            <div class="tier-line" style="border-top:3px dotted #94A3B8;"></div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>Tầng 3 · Mở rộng sao kê +1 hop (Lớp kiểm chứng của Điều tra viên)</strong>
+                <span class="pill mono" style="background:#E2E8F0;color:#475569;">1-Click Toggle</span>
+              </div>
+              <p style="margin:4px 0 0;font-size:13px;color:var(--muted);">Hiển thị mờ các giao dịch điểm thấp nối trực tiếp vào tâm ổ để điều tra viên đối chiếu bằng mắt, không bỏ sót lệnh nhỏ lẻ.</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · Kiến trúc Truy vết 3 Tầng</span>
+          <span class="mono">07 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 8: BENCHMARK ==================== -->
+      <section class="slide" data-notes="Đây là kết quả kiểm chứng hoàn toàn trung thực trên 863.900 giao dịch Test cắt trọn ngày. Graph 2-Pass nâng F1 trên Test từ 0,746 lên 0,7894 với ROC-AUC 0,9913 — và trên tập Validation gần nửa triệu giao dịch chỉ có vỏn vẹn 8 báo động giả (Precision 97,4%). Nhóm cũng tách báo cáo riêng 2 ngày Test đại diện để đảm bảo minh bạch khoa học.">
+        <div>
+          <div class="kicker"><span class="dot"></span>07 · Kết quả Kiểm chứng</div>
+          <h2 class="slide-title">Benchmark minh bạch trên 863.900 giao dịch Test (HI-Small)</h2>
+          <p class="slide-sub">Đo lường trung thực cả trên toàn bộ tập Test lẫn tách riêng 2 ngày đại diện có lưu lượng đầy đủ (≥ 1.000 dòng/ngày).</p>
+        </div>
+        <div class="body" style="gap:18px;">
+          <table class="bench">
+            <thead>
+              <tr>
+                <th>Tập đánh giá (cắt trọn ngày)</th>
+                <th>Chế độ</th>
+                <th class="num">Precision</th>
+                <th class="num">Recall</th>
+                <th class="num">F1-Score</th>
+                <th class="num">TP / FP</th>
+                <th class="num">ROC / PR-AUC</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Validation</strong> (482.773 GD)</td>
+                <td>1-Pass → <strong>Graph 2-Pass</strong></td>
+                <td class="num">95,5% → <strong>97,4%</strong></td>
+                <td class="num">54,5% → <strong>55,8%</strong></td>
+                <td class="num">0.6942 → <strong>0.7099</strong></td>
+                <td class="num">301 / <strong>8</strong></td>
+                <td class="num">0.9900 / 0.6650</td>
+              </tr>
+              <tr>
+                <td><strong>Test — 2 ngày đại diện</strong> (862.792 GD)</td>
+                <td>1-Pass → <strong>Graph 2-Pass</strong></td>
+                <td class="num">74,4% → <strong>78,0%</strong></td>
+                <td class="num">52,3% → <strong>55,6%</strong></td>
+                <td class="num">0.6143 → <strong>0.6496</strong></td>
+                <td class="num">532 / 150</td>
+                <td class="num">0.9855 / 0.6034</td>
+              </tr>
+              <tr class="highlight">
+                <td><strong>Test — Toàn bộ 10 ngày</strong> (863.900 GD)</td>
+                <td>1-Pass → <strong>Graph 2-Pass</strong></td>
+                <td class="num">86,0% → <strong>88,2%</strong></td>
+                <td class="num">65,9% → <strong>71,4%</strong></td>
+                <td class="num">0.7459 → <strong>0.7894</strong></td>
+                <td class="num"><strong>1.151</strong> / 154</td>
+                <td class="num"><strong>0.9913 / 0.7661</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="grid-3">
+            <div class="card">
+              <div class="stat-num teal">+4,35%</div>
+              <h3>Bước nhảy F1 từ Graph 2-Pass</h3>
+              <p>Tăng đồng thời cả <strong>Precision (+2,2%)</strong> lẫn <strong>Recall (+5,6%)</strong> — bắt thêm +90 ca rửa tiền thật và giảm -19 báo động giả.</p>
+            </div>
+            <div class="card">
+              <div class="stat-num teal">99,98%</div>
+              <h3>Tỷ lệ giao dịch sạch đi qua êm</h3>
+              <p>Chỉ <strong>154</strong> báo động giả trên 862.289 giao dịch sạch của toàn tập Test (và chỉ <strong>8 FP</strong> trên nửa triệu dòng Validation).</p>
+            </div>
+            <div class="card">
+              <div class="stat-num indigo">0,31 giây</div>
+              <h3>Tốc độ thực đo trên CPU</h3>
+              <p>Chạy thật đồng thời XGBoost + 1.491 cây LightGBM trên file mù 1.730 dòng chỉ mất <strong>312 ms</strong> (không cần GPU khi triển khai).</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · Nguồn: kwan_exp/output/mulehunter_batch_eod_ensemble_hi_small_graph_2pass_report.json</span>
+          <span class="mono">08 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 9: LIVE DEMO ==================== -->
+      <section class="slide" data-notes="Bây giờ mình xin trình diễn trực tiếp sản phẩm web MuleHunter EOD với một file kiểm thử mù 1.730 giao dịch đã xóa sạch cột đáp án, trong đó ẩn đúng 1 ổ rửa tiền thật gồm 14 giao dịch và 15 tài khoản. Kéo thả file lên: 312 mili-giây sau, hệ thống bắt 10/14 giao dịch với 0 báo động giả. Mở sơ đồ dòng tiền và bấm Mở rộng sao kê (+4 GD), toàn bộ 14/14 giao dịch hiện ra trọn vẹn quanh tâm ổ STB:801F05EF0. Bấm Tua dòng tiền để xem quá trình gom và tẩu tán, rồi bấm Khoanh vùng và Xuất hồ sơ STR chuẩn SIMO.">
+        <div>
+          <div class="kicker"><span class="dot"></span>08 · Live / Video Demo sản phẩm</div>
+          <h2 class="slide-title">Kiểm thử mù thực tế: Phủ trọn 14/14 giao dịch rửa tiền (0 FP)</h2>
+          <p class="slide-sub">File mù <code>test_1_case_upload.csv</code> (1.730 GD, không có cột nhãn) — 1 ổ rửa tiền ẩn gồm 14 giao dịch / 15 tài khoản.</p>
+        </div>
+        <div class="body">
+          <div class="grid-2-wide">
+            <div class="img-frame">
+              <img src="assets/demo_graph_14_14.png" alt="Demo sơ đồ #AML-804 phủ trọn 14/14 giao dịch" />
+            </div>
+            <ol class="step-list">
+              <li>
+                <span class="step-badge">1</span>
+                <div><strong>Kéo thả file CSV mù (0:00–0:20):</strong> Quét 1.730 GD trong <strong>312 ms</strong> → bắt tự động <strong>10/14</strong> (4 trực tiếp · 2 liên đới · 4 truy ngược), <strong>0 báo động giả</strong>.</div>
+              </li>
+              <li>
+                <span class="step-badge">2</span>
+                <div><strong>Mở sơ đồ #AML-804 (0:20–0:50):</strong> Chỉ đích danh tâm ổ <code>STB:801F05EF0</code> (Risk <strong>0,99</strong>). Bấm <strong>+ Mở rộng sao kê (+4 GD)</strong> → bung trọn <strong>14/14</strong> giao dịch (0 GD sạch lọt vào).</div>
+              </li>
+              <li>
+                <span class="step-badge">3</span>
+                <div><strong>Tua dòng tiền &amp; Giải thích AI (0:50–1:25):</strong> Xem trực quan 10 nguồn nạp âm thầm (05–09/09) rồi tẩu tán ra 4 ngân hàng đích, kèm lý do tiếng Việt.</div>
+              </li>
+              <li>
+                <span class="step-badge">4</span>
+                <div><strong>Khoanh vùng &amp; Xuất STR (1:25–2:00):</strong> Tạm khóa cụm và xuất file <code>STR_AML-804.json</code> nộp Cục Phòng chống rửa tiền / SIMO.</div>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · Live Demo tại http://127.0.0.1:8080</span>
+          <span class="mono">09 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 10: BUSINESS IMPACT ==================== -->
+      <section class="slide" data-notes="Về giá trị vận hành thực tế cho MoMo và các ngân hàng: hệ thống giúp cắt giảm hơn 99% khối lượng giao dịch phải lọc tay, rút ngắn thời gian dựng bức tranh 1 ổ rửa tiền từ hàng giờ xuống dưới 1 giây, mọi cảnh báo đều đi kèm giải thích tiếng Việt minh bạch cho kiểm toán và xuất ngay hồ sơ STR đúng chuẩn SIMO.">
+        <div>
+          <div class="kicker"><span class="dot"></span>09 · Giá trị Vận hành</div>
+          <h2 class="slide-title">Tác động thực tiễn cho đội Tuân thủ (Compliance) &amp; Risk Ops</h2>
+          <p class="slide-sub">Thiết kế hướng tới quy trình nghiệp vụ thực tế của Ví điện tử &amp; Ngân hàng Việt Nam.</p>
+        </div>
+        <div class="body">
+          <div class="grid-2">
+            <div class="card accent-teal">
+              <h3>1. Giảm &gt;99% khối lượng rà soát thủ công</h3>
+              <p>Thay vì kiểm tra từng lệnh rời rạc, AI tự động lọc sạch 99,98% giao dịch bình thường và gom toàn bộ mắt xích nghi vấn thành từng cụm vụ án (Rings) ưu tiên theo rủi ro.</p>
+            </div>
+            <div class="card accent-teal">
+              <h3>2. Rút ngắn thời gian điều tra từ giờ xuống giây</h3>
+              <p>Sơ đồ dòng tiền tương tác + Tua theo thời gian + Mở rộng sao kê +1 hop giúp điều tra viên thấy ngay dòng chảy tiền mà không cần ghép bảng Excel thủ công.</p>
+            </div>
+            <div class="card accent-indigo">
+              <h3>3. Giải thích minh bạch (Explainable AI)</h3>
+              <p>Mỗi giao dịch gắn cờ đều đi kèm lý do tiếng Việt cụ thể (Khớp % Pass-through, Fan-in/Fan-out, truy ngược sao kê) — đáp ứng yêu cầu giải trình kiểm toán.</p>
+            </div>
+            <div class="card accent-amber">
+              <h3>4. Tự động hóa Hồ sơ STR chuẩn SIMO</h3>
+              <p>Đóng gói tức thời danh sách tài khoản, số tiền, mốc thời gian và bằng chứng mô hình thành chứng từ JSON sẵn sàng báo cáo Cục Phòng chống rửa tiền.</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · Giá trị vận hành cho Fintech</span>
+          <span class="mono">10 / 11</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 11: ROADMAP & CLOSING ==================== -->
+      <section class="slide slide-cover" data-notes="Trong lộ trình đưa lên Production, nhóm tập trung 3 bước: làm giàu thêm dữ liệu thiết bị, IP và eKYC đặc thù của MoMo; vận hành song song Real-Time Guard và Batch EOD; và khép kín vòng lặp học liên tục từ phản hồi xác nhận của chuyên viên Compliance. MuleHunter AI — Không chỉ chấm điểm từng giao dịch lẻ, mà vạch trần trọn vẹn cả ổ rửa tiền. Xin cảm ơn Ban Giám khảo và mời đặt câu hỏi!">
+        <div>
+          <div class="kicker"><span class="dot"></span>10 · Lộ trình Mở rộng</div>
+          <h2 class="slide-title">Lộ trình Production &amp; Tích hợp hệ sinh thái MoMo</h2>
+        </div>
+        <div class="body" style="gap:24px;">
+          <div class="grid-3">
+            <div class="card accent-teal">
+              <span class="pill teal">Bước 1 · Làm giàu Đồ thị</span>
+              <h3>Tích hợp Device · IP · eKYC</h3>
+              <p>Nối thêm cạnh dùng chung thiết bị, địa chỉ IP, tài khoản mới mở KYC để phát hiện ngay các ổ tài khoản ảo từ khi chưa phát sinh dòng tiền lớn.</p>
+            </div>
+            <div class="card accent-indigo">
+              <span class="pill indigo">Bước 2 · Vận hành Song song</span>
+              <h3>Real-Time + Batch EOD</h3>
+              <p>Chặn tức thì lệnh tẩu tán nguy cấp bằng nhánh Real-Time (54f), đồng thời chạy đối soát sâu cuối ngày bằng Batch EOD (60f + Truy vết 3 tầng).</p>
+            </div>
+            <div class="card accent-amber">
+              <span class="pill amber">Bước 3 · Human-in-the-Loop</span>
+              <h3>Học liên tục từ Hồ sơ STR</h3>
+              <p>Đưa nhãn xác nhận từ chuyên viên Compliance quay lại hiệu chuẩn ngưỡng và huấn luyện định kỳ để thích ứng với thủ đoạn rửa tiền mới.</p>
+            </div>
+          </div>
+          <div class="card soft-teal" style="align-items:center;text-align:center;padding:24px;">
+            <h2 style="font-size:24px;color:var(--teal);">"MuleHunter AI — Không chỉ chấm điểm từng giao dịch lẻ, mà vạch trần trọn vẹn cả ổ rửa tiền."</h2>
+            <p style="margin-top:6px;font-size:15px;color:var(--ink);font-weight:600;">Xin cảm ơn Ban Giám khảo — Sẵn sàng Q&amp;A!</p>
+          </div>
+        </div>
+        <div class="footer">
+          <span>MuleHunter AI · MoMo Talent Presentation</span>
+          <span class="mono">11 / 11</span>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Speaker Notes Drawer -->
+  <div class="notes-drawer" id="notes-drawer">
+    <div class="notes-label">Lời thoại thuyết trình (Speaker Notes)</div>
+    <div id="notes-text"></div>
+  </div>
+
+  <!-- Bottom Presenter Controls -->
+  <div class="controls">
+    <button type="button" class="ctrl-btn" id="btn-prev">← Trước</button>
+    <span class="mono" id="slide-counter">1 / 11</span>
+    <button type="button" class="ctrl-btn" id="btn-next">Tiếp →</button>
+    <button type="button" class="ctrl-btn" id="btn-notes" title="Phím N">Lời thoại (N)</button>
+    <button type="button" class="ctrl-btn" id="btn-fs" title="Phím F">Toàn màn hình (F)</button>
+    <button type="button" class="ctrl-btn" id="btn-pdf" title="Xuất PDF 16:9">Xuất PDF</button>
+  </div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const counter = document.getElementById("slide-counter");
+      const notesDrawer = document.getElementById("notes-drawer");
+      const notesText = document.getElementById("notes-text");
+      const btnNotes = document.getElementById("btn-notes");
+      let idx = 0;
+
+      function show(i) {
+        idx = Math.max(0, Math.min(slides.length - 1, i));
+        slides.forEach((s, k) => s.classList.toggle("active", k === idx));
+        counter.textContent = `${idx + 1} / ${slides.length}`;
+        notesText.textContent = slides[idx].dataset.notes || "";
+      }
+
+      document.getElementById("btn-prev").addEventListener("click", () => show(idx - 1));
+      document.getElementById("btn-next").addEventListener("click", () => show(idx + 1));
+      btnNotes.addEventListener("click", () => {
+        notesDrawer.classList.toggle("show");
+        btnNotes.classList.toggle("active", notesDrawer.classList.contains("show"));
+      });
+      document.getElementById("btn-fs").addEventListener("click", () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+      document.getElementById("btn-pdf").addEventListener("click", () => window.print());
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); show(idx + 1); }
+        else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(idx - 1); }
+        else if (e.key.toLowerCase() === "n") { btnNotes.click(); }
+        else if (e.key.toLowerCase() === "f") { document.getElementById("btn-fs").click(); }
+      });
+
+      show(0);
+    })();
+  </script>
+</body>
+</html>
