@@ -59,6 +59,45 @@ def _fmt_vnd(val: float) -> str:
     return f"{int(val):,} VNĐ".replace(",", ".")
 
 
+def _now_hms() -> str:
+    return datetime.now().strftime("%H:%M:%S")
+
+
+def _build_real_scan_logs(res: dict[str, Any], filename: str) -> list[dict[str, Any]]:
+    ts_lbl = _now_hms()
+    s = res["summary"]
+    logs = [
+        {
+            "initials": "EO",
+            "tone": "neutral",
+            "actor": "Batch EOD",
+            "text": f"quét {s['total_transactions']:,} dòng ({res['latency_ms']} ms) từ".replace(",", "."),
+            "highlight": filename,
+            "time": ts_lbl,
+        }
+    ]
+    top_ring = res["rings"][0] if res["rings"] else None
+    if top_ring:
+        logs.insert(0, {
+            "initials": "MH",
+            "tone": "mint",
+            "actor": "MuleHunter AI",
+            "text": f"phát hiện {s['ring_count']} ổ · trọng điểm",
+            "highlight": f"{top_ring['ring_id']} ({top_ring['account_count']} TK)",
+            "time": ts_lbl,
+        })
+    if s["expanded_v2_count"] > 0:
+        logs.insert(0, {
+            "initials": "G2",
+            "tone": "mint",
+            "actor": "Graph 2-Pass",
+            "text": "mở rộng thêm",
+            "highlight": f"+{s['expanded_v2_count']} giao dịch kề",
+            "time": ts_lbl,
+        })
+    return logs
+
+
 def _ensure_bootstrapped() -> None:
     if STATE["csv_text"]:
         return
@@ -68,53 +107,7 @@ def _ensure_bootstrapped() -> None:
         STATE["filename"] = SAMPLE_MOMO_CSV.name
         res_f1 = engine.scan_csv_text(text, SAMPLE_MOMO_CSV.name, mode="F1")
         STATE["cache"]["F1"] = res_f1
-        top_ring = res_f1["rings"][0] if res_f1["rings"] else None
-        STATE["activity_log"] = [
-            {
-                "initials": "EO",
-                "tone": "neutral",
-                "actor": "Batch EOD",
-                "text": "hoàn tất đối soát lô",
-                "highlight": res_f1["batch_id"],
-                "time": "Vừa xong",
-            },
-            {
-                "initials": "MH",
-                "tone": "mint",
-                "actor": "MuleHunter AI",
-                "text": "gắn cờ cụm",
-                "highlight": (
-                    f"{top_ring['ring_id']} ({top_ring['account_count']} tài khoản)"
-                    if top_ring
-                    else "#AML-804"
-                ),
-                "time": "2 phút trước",
-            },
-            {
-                "initials": "G2",
-                "tone": "mint",
-                "actor": "Graph 2-Pass",
-                "text": "mở rộng thêm",
-                "highlight": f"+{res_f1['summary']['expanded_v2_count']} giao dịch kề",
-                "time": "2 phút trước",
-            },
-            {
-                "initials": "TH",
-                "tone": "neutral",
-                "actor": "Thu Hà",
-                "text": "cập nhật ngưỡng",
-                "highlight": "Chia nhỏ 400M",
-                "time": "3 giờ trước",
-            },
-            {
-                "initials": "DB",
-                "tone": "neutral",
-                "actor": "Core Sync",
-                "text": "đồng bộ danh sách",
-                "highlight": "SIMO & Sanction Q4",
-                "time": "5 giờ trước",
-            },
-        ]
+        STATE["activity_log"] = _build_real_scan_logs(res_f1, SAMPLE_MOMO_CSV.name)
 
 
 def _get_result(mode: str) -> dict[str, Any]:
@@ -162,24 +155,8 @@ async def api_scan_eod(
     STATE["cache"] = {m: result}
     STATE["frozen_rings"] = []
 
-    top_ring = result["rings"][0] if result["rings"] else None
-    STATE["activity_log"].insert(0, {
-        "initials": "EO",
-        "tone": "mint",
-        "actor": "Batch EOD",
-        "text": f"quét {result['summary']['total_transactions']:,} dòng từ".replace(",", "."),
-        "highlight": STATE["filename"],
-        "time": "Vừa xong",
-    })
-    if top_ring:
-        STATE["activity_log"].insert(0, {
-            "initials": "MH",
-            "tone": "mint",
-            "actor": "MuleHunter AI",
-            "text": "phát hiện cụm",
-            "highlight": f"{top_ring['ring_id']} ({top_ring['account_count']} tài khoản)",
-            "time": "Vừa xong",
-        })
+    for entry in reversed(_build_real_scan_logs(result, fname)):
+        STATE["activity_log"].insert(0, entry)
 
     return JSONResponse(content=_get_result(m))
 
@@ -201,7 +178,7 @@ def api_action(body: ActionPayload) -> dict[str, Any]:
             "actor": "Risk Ops",
             "text": "khoanh vùng tạm khóa",
             "highlight": body.ring_id,
-            "time": "Vừa xong",
+            "time": _now_hms(),
         })
     elif body.action == "str":
         str_id = f"STR-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
@@ -218,7 +195,7 @@ def api_action(body: ActionPayload) -> dict[str, Any]:
             "actor": "Compliance",
             "text": "khởi tạo hồ sơ",
             "highlight": f"{str_id} ({body.ring_id})",
-            "time": "Vừa xong",
+            "time": _now_hms(),
         })
     return {
         "ok": True,
@@ -332,7 +309,7 @@ def api_memgraph_sync() -> dict[str, Any]:
             "actor": "Memgraph",
             "text": f"đồng bộ {res['synced_nodes']} nút / {res['synced_edges']} cạnh",
             "highlight": "Memgraph Lab :3000",
-            "time": "Vừa xong",
+            "time": _now_hms(),
         })
         res["activity_log"] = STATE["activity_log"][:8]
     return res

@@ -125,15 +125,13 @@
       const badge = document.getElementById("hero-ring-badge");
       badge.className = `status-pill ${isFrozen ? "mint" : "danger"}`;
       badge.innerHTML = `<span class="dot"></span><span>${isFrozen ? "Đã khoanh vùng" : topRing.severity}</span>`;
-
-      document.getElementById("act-freeze-title").textContent = isFrozen
-        ? `Đã khoanh vùng ${topRing.ring_id}`
-        : `Khoanh vùng ${topRing.ring_id}`;
-      document.getElementById("act-freeze-desc").textContent =
-        `Tạm khóa luồng chuyển nhanh của ${topRing.account_count} tài khoản trung gian nghi vấn (${fmtVndShort(topRing.total_vnd)}).`;
     } else {
       document.getElementById("hero-ring-title").textContent = "Chưa ghi nhận ổ rửa tiền vượt ngưỡng";
       document.getElementById("hero-ring-meta").textContent = "Toàn bộ lô giao dịch nằm trong vùng an toàn.";
+      document.getElementById("hero-ring-stage").textContent = "0 Seed V1 · 0 Graph 2-Pass";
+      const badge = document.getElementById("hero-ring-badge");
+      badge.className = "status-pill mint";
+      badge.innerHTML = `<span class="dot"></span><span>An toàn</span>`;
     }
 
     // KPI Strip
@@ -145,17 +143,20 @@
     document.getElementById("kpi-clean-pct").textContent = `${s.clean_pass_pct}% giao dịch sạch`;
     document.getElementById("kpi-risk-vnd").textContent = fmtVndShort(s.total_risk_vnd);
     document.getElementById("kpi-sub400").textContent = `${fmtInt(s.sub_400m_structuring_count)} ca chia nhỏ <400M`;
-    document.getElementById("act-sub400-desc").textContent =
-      `Kiểm tra ${fmtInt(s.sub_400m_structuring_count)} giao dịch tách nhỏ dưới 400 triệu VNĐ trong lô cuối ngày.`;
 
-    renderChart(d.chart_series || []);
+    renderChart(d.chart_series || [], d.chart_title, d.chart_metric);
+    renderRecommendations(d.recommendations || [], d.frozen_rings || []);
     renderActivityFeed(d.activity_log || []);
 
     const m = d.model_info || {};
-    document.getElementById("m-version").textContent = "55% XGB + 45% CB";
-    document.getElementById("m-f1").textContent = `${m.test_f1_pct ?? 81.8}% / ${m.test_precision_pct ?? 93.9}%`;
-    document.getElementById("m-auc").textContent = `${m.test_roc_auc ?? 0.9929} / ${m.test_pr_auc ?? 0.7920}`;
+    const heroBadge = document.getElementById("hero-engine-badge");
+    if (heroBadge) heroBadge.textContent = m.engine_badge || m.version || "XGBoost 60f · Graph 2-Pass";
+    document.getElementById("m-version").textContent = m.version || "XGBoost 60f + 2-Pass";
+    document.getElementById("m-f1").textContent = `${m.test_f1_pct ?? 76.5}% / ${m.test_precision_pct ?? 90.4}%`;
+    document.getElementById("m-auc").textContent = `${m.test_roc_auc ?? 0.9930} / ${m.test_pr_auc ?? 0.7874}`;
     document.getElementById("m-latency").textContent = `${d.latency_per_10k_sec ?? 0.45} giây / 10k dòng`;
+    document.getElementById("m-progress-text").textContent =
+      `Đối soát xong ${fmtInt(s.total_transactions)} GD lúc ${d.scanned_at || "vừa xong"}`;
 
     if (state.activeView === "alerts") renderAlertsTable();
     if (state.activeView === "graph") {
@@ -166,18 +167,71 @@
     if (state.activeView === "str") renderStrList();
   }
 
-  function renderChart(series) {
+  function fmtAxisTick(n) {
+    if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+    return String(Math.round(n));
+  }
+
+  function renderChart(series, title, metric) {
+    const titleEl = document.getElementById("chart-section-title");
+    if (titleEl && title) titleEl.textContent = title;
     const container = document.getElementById("daily-bars");
-    if (!series.length) return;
-    const maxVal = Math.max(7500, ...series.map((b) => b.count));
+    const yAxis = document.getElementById("chart-y-axis");
+    const xAxis = document.getElementById("chart-x-axis");
+    if (!series.length) {
+      container.innerHTML = "";
+      yAxis.innerHTML = "";
+      xAxis.innerHTML = "";
+      return;
+    }
+
+    const vals = series.map((b) => Number(b.value ?? b.flagged ?? b.count ?? 0));
+    const maxVal = Math.max(1, ...vals);
+    const niceMax = maxVal <= 5 ? 5 : maxVal <= 20 ? Math.ceil(maxVal / 4) * 4 : Math.ceil(maxVal / 10) * 10;
+
+    yAxis.innerHTML = [niceMax, niceMax * 0.75, niceMax * 0.5, niceMax * 0.25, 0]
+      .map((v) => `<span>${fmtAxisTick(v)}</span>`)
+      .join("");
+
     container.innerHTML = series
       .map((b) => {
-        const pct = Math.max(8, Math.round((b.count / maxVal) * 100));
+        const v = Number(b.value ?? b.flagged ?? b.count ?? 0);
+        const pct = v === 0 ? 3 : Math.max(8, Math.round((v / niceMax) * 100));
+        const unit = metric === "flagged" ? `${fmtInt(b.flagged)} cảnh báo / ${fmtInt(b.count)} GD` : `${fmtInt(b.count)} GD (0 cảnh báo)`;
         return `
-          <div class="bar-item ${b.is_current ? "is-current" : ""}" style="height:${pct}%;" data-jump="alerts">
-            <span class="bar-tooltip mono">${esc(b.label)} · ${fmtInt(b.count)} GD · ${fmtInt(b.flagged)} cảnh báo</span>
+          <div class="bar-item ${b.is_peak ? "is-current" : ""}" style="height:${pct}%;${v === 0 ? "opacity:0.35;" : ""}" data-jump="alerts">
+            <span class="bar-tooltip mono">${esc(b.label)} · ${unit}</span>
           </div>
         `;
+      })
+      .join("");
+
+    // Render up to 6 evenly spaced real date/hour labels on X-axis
+    const tickCount = Math.min(6, series.length);
+    const ticks = [];
+    for (let k = 0; k < tickCount; k++) {
+      const idx = tickCount === 1 ? 0 : Math.round((k * (series.length - 1)) / (tickCount - 1));
+      ticks.push(series[idx].label);
+    }
+    xAxis.innerHTML = ticks.map((lbl) => `<span>${esc(lbl)}</span>`).join("");
+  }
+
+  function renderRecommendations(recs, frozenRings) {
+    const box = document.getElementById("action-cards-container");
+    if (!box) return;
+    box.innerHTML = recs
+      .map((rc) => {
+        const isFrozen = rc.action === "freeze" && frozenRings.includes(rc.target);
+        const title = isFrozen ? `Đã khoanh vùng ${rc.target}` : rc.title;
+        return `
+          <button type="button" class="action-card ${rc.highlighted && !isFrozen ? "highlighted" : ""}"
+                  data-rec-action="${esc(rc.action)}" data-rec-target="${esc(rc.target || "")}">
+            <span class="action-card-head">
+              <img src="/assets/icons/${esc(rc.icon || "imgContainer22.svg")}" alt="" width="16" height="16" />
+              <span>${esc(title)}</span>
+            </span>
+            <span class="action-card-desc">${esc(rc.desc)}</span>
+          </button>`;
       })
       .join("");
   }
@@ -523,16 +577,24 @@
       if (selectRingBtn) renderCytoscape(selectRingBtn.dataset.selectRing);
     });
 
-    document.getElementById("act-freeze-ring").addEventListener("click", () => {
-      freezeRing(state.data?.rings?.[0]?.ring_id);
-    });
-    document.getElementById("act-sub400").addEventListener("click", () => {
-      state.stageFilter = "SUB400";
-      document.getElementById("filter-stage").value = "SUB400";
-      switchView("alerts");
-    });
-    document.getElementById("act-str-create").addEventListener("click", () => {
-      openStrDialog(state.data?.rings?.[0]?.ring_id);
+    document.getElementById("action-cards-container").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-rec-action]");
+      if (!btn) return;
+      const act = btn.dataset.recAction;
+      const tgt = btn.dataset.recTarget;
+      if (act === "freeze") {
+        freezeRing(tgt);
+      } else if (act === "filter_alerts") {
+        state.stageFilter = tgt || "ALL";
+        document.getElementById("filter-stage").value = state.stageFilter;
+        switchView("alerts");
+      } else if (act === "str") {
+        openStrDialog(tgt);
+      } else if (act === "jump_flow") {
+        switchView("flow");
+      } else if (act === "upload") {
+        document.getElementById("eod-file-input").click();
+      }
     });
 
     document.getElementById("filter-stage").addEventListener("change", (e) => {

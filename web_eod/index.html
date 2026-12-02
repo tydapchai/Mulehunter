@@ -118,7 +118,7 @@
             <div>
               <div class="section-head">
                 <h2 class="section-title">Tác vụ trọng tâm cuối ngày</h2>
-                <span class="status-pill mint"><span class="dot"></span><span>Ensemble 55% XGB + 45% CB · Graph 2-Pass</span></span>
+                <span class="status-pill mint"><span class="dot"></span><span id="hero-engine-badge">XGBoost (60 đặc trưng) · Graph 2-Pass</span></span>
               </div>
 
               <div class="hero-cards">
@@ -192,62 +192,27 @@
               </div>
             </div>
 
-            <!-- Row 2: Daily Anomaly Bar Chart -->
+            <!-- Row 2: 100% Real Time-Series Bar Chart from Uploaded CSV -->
             <section>
               <div class="section-head">
-                <h2 class="section-title">Giao dịch bất thường theo ngày</h2>
+                <h2 class="section-title" id="chart-section-title">Cảnh báo &amp; giao dịch theo ngày</h2>
                 <button type="button" class="section-link" data-jump="alerts">Xem phân tích sâu</button>
               </div>
               <div class="chart-wrap">
-                <div class="y-axis">
-                  <span>7.5k</span>
-                  <span>5k</span>
-                  <span>2.5k</span>
-                  <span>1k</span>
-                  <span>0</span>
-                </div>
+                <div class="y-axis" id="chart-y-axis"></div>
                 <div class="chart-plot-col">
                   <div class="bars-area" id="daily-bars"></div>
-                  <div class="x-axis">
-                    <span>16/11</span>
-                    <span>20/11</span>
-                    <span>24/11</span>
-                    <span>27/11</span>
-                    <span>30/11</span>
-                    <span>01/12</span>
-                  </div>
+                  <div class="x-axis" id="chart-x-axis"></div>
                 </div>
               </div>
             </section>
 
-            <!-- Row 3: Next Action Suggestions (No AI Copilot Q&A Bar) -->
+            <!-- Row 3: 100% Dynamic Next Action Suggestions Computed from Scan Results -->
             <section>
               <div class="section-head">
                 <h2 class="section-title">Gợi ý hành động tiếp theo</h2>
               </div>
-              <div class="action-cards">
-                <button type="button" class="action-card highlighted" id="act-freeze-ring">
-                  <span class="action-card-head">
-                    <img src="/assets/icons/imgContainer21.svg" alt="" width="16" height="16" />
-                    <span id="act-freeze-title">Khoanh vùng #AML-804</span>
-                  </span>
-                  <span class="action-card-desc" id="act-freeze-desc">Tạm khóa luồng chuyển nhanh của các tài khoản trung gian nghi vấn.</span>
-                </button>
-                <button type="button" class="action-card" id="act-sub400">
-                  <span class="action-card-head">
-                    <img src="/assets/icons/imgContainer22.svg" alt="" width="16" height="16" />
-                    <span>Rà soát chia nhỏ</span>
-                  </span>
-                  <span class="action-card-desc" id="act-sub400-desc">Kiểm tra các giao dịch tách nhỏ dưới 400 triệu VNĐ trong lô cuối ngày.</span>
-                </button>
-                <button type="button" class="action-card" id="act-str-create">
-                  <span class="action-card-head">
-                    <img src="/assets/icons/imgContainer23.svg" alt="" width="16" height="16" />
-                    <span>Khởi tạo hồ sơ STR</span>
-                  </span>
-                  <span class="action-card-desc">Tổng hợp chứng từ giao dịch đáng ngờ gửi Cục Phòng chống rửa tiền / SIMO.</span>
-                </button>
-              </div>
+              <div class="action-cards" id="action-cards-container"></div>
             </section>
           </div>
 
@@ -266,16 +231,16 @@
                 <span class="status-pill mint"><span class="dot"></span><span>Sẵn sàng</span></span>
               </div>
               <div class="model-kv-list">
-                <div class="model-kv"><span class="k">Cấu hình</span><span class="v" id="m-version">55% XGB + 45% CB</span></div>
-                <div class="model-kv"><span class="k">F1 / Precision</span><span class="v" id="m-f1">81,8% / 93,9%</span></div>
-                <div class="model-kv"><span class="k">ROC / PR-AUC</span><span class="v" id="m-auc">0,9929 / 0,7920</span></div>
+                <div class="model-kv"><span class="k">Engine chạy thật</span><span class="v" id="m-version">XGBoost 60f + 2-Pass</span></div>
+                <div class="model-kv"><span class="k">F1 / Precision (Test)</span><span class="v" id="m-f1">—</span></div>
+                <div class="model-kv"><span class="k">ROC / PR-AUC (Test)</span><span class="v" id="m-auc">—</span></div>
                 <div class="model-kv"><span class="k">Độ trễ thực đo</span><span class="v teal" id="m-latency">—</span></div>
               </div>
               <div>
                 <div class="progress-track">
                   <div class="progress-fill" id="m-progress-bar" style="width: 100%;"></div>
                 </div>
-                <div class="progress-caption" id="m-progress-text">Đã hoàn tất 100% tác vụ đối soát trong ngày</div>
+                <div class="progress-caption" id="m-progress-text">Đang đồng bộ trạng thái...</div>
               </div>
             </section>
           </aside>
@@ -459,6 +424,6 @@
 
   <script src="/assets/g6.min.js"></script>
   <script src="/graph_view.js?v=5"></script>
-  <script src="/app.js?v=4"></script>
+  <script src="/app.js?v=6"></script>
 </body>
 </html>

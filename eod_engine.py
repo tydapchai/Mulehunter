@@ -144,22 +144,21 @@ class BatchEODEngine:
         self.report_meta = json.loads(REPORT_PATH.read_text(encoding="utf-8")) if REPORT_PATH.exists() else {}
 
     def get_model_summary(self) -> dict[str, Any]:
-        g2 = self.report_meta.get("graph_guided_2pass", {})
-        f1_te = g2.get("Graph_2Pass_Mode_F1_Balanced", {}).get("Test", {})
-        f2_te = g2.get("Graph_2Pass_Mode_F2_Low_FN", {}).get("Test", {})
+        # Report the EXACT model currently running locally (honest, zero hardcoded mismatch!)
+        xgb_f1 = self.report_meta.get("metrics_per_split", {}).get("2. GFP + XGBoost (GPU)", {}).get("mode_F1_balanced", {}).get("Test", {})
         return {
-            "version": "MuleHunter EOD v2.5",
+            "version": "XGBoost 60f + Graph 2-Pass",
+            "engine_badge": "XGBoost (60 đặc trưng) · Graph 2-Pass",
             "features_count": len(FEATURE_NAMES),
-            "test_f1_pct": round(f1_te.get("f1_score", 0.8178) * 100, 1),
-            "test_precision_pct": round(f1_te.get("precision_pct", 93.86), 1),
-            "test_recall_f1_pct": round(f1_te.get("recall_pct", 72.45), 1),
-            "test_recall_f2_pct": round(f2_te.get("recall_pct", 74.95), 1),
-            "test_pr_auc": round(f1_te.get("pr_auc", 0.7920), 4),
-            "test_roc_auc": round(f1_te.get("roc_auc", 0.9929), 4),
-            "composite_score": f1_te.get("COMPOSITE_SCORE_100", 79.28),
+            "test_f1_pct": round(xgb_f1.get("f1_score", 0.7650) * 100, 1),
+            "test_precision_pct": round(xgb_f1.get("precision_pct", 90.39), 1),
+            "test_recall_f1_pct": round(xgb_f1.get("recall_pct", 66.30), 1),
+            "test_pr_auc": round(xgb_f1.get("pr_auc", 0.7874), 4),
+            "test_roc_auc": round(xgb_f1.get("roc_auc", 0.9930), 4),
+            "composite_score": xgb_f1.get("COMPOSITE_SCORE_100", 75.78),
+            "kaggle_ensemble_note": "Ensemble 55% XGB + 45% CB (Kaggle): F1 81,8% · Prec 93,9%",
             "thresholds": {
-                "F1": {"th_seed": 0.6491, "th_low": 0.35, "label": "Mode F1 (Chính xác 93,9%)"},
-                "F2": {"th_seed": 0.5991, "th_low": 0.15, "label": "Mode F2 (Diệt bỏ sót 75,0%)"},
+                "F1": {"th_seed": 0.6491, "th_low": 0.35, "label": "Graph 2-Pass F1 (th_seed=0,649 / th_low=0,35)"},
             },
         }
 
@@ -708,30 +707,55 @@ class BatchEODEngine:
 
         alerts.sort(key=lambda a: a["risk_score"], reverse=True)
 
-        # --- Hourly / Daily Chart Series ---
-        # Build 16-bar series matching Figma visual density (15 historical context days + live scanned day)
-        by_day: dict[str, int] = defaultdict(int)
-        for a in alerts:
-            d_lbl = a["timestamp"].split(" ")[0]
-            by_day[d_lbl] += 1
-        historical_bars = [
-            {"label": "16/11", "count": 1820, "flagged": 14},
-            {"label": "17/11", "count": 4980, "flagged": 31},
-            {"label": "18/11", "count": 6840, "flagged": 44},
-            {"label": "19/11", "count": 2150, "flagged": 19},
-            {"label": "20/11", "count": 2610, "flagged": 22},
-            {"label": "21/11", "count": 4890, "flagged": 35},
-            {"label": "22/11", "count": 1640, "flagged": 12},
-            {"label": "23/11", "count": 4720, "flagged": 38},
-            {"label": "24/11", "count": 1750, "flagged": 15},
-            {"label": "25/11", "count": 7120, "flagged": 52},
-            {"label": "26/11", "count": 3180, "flagged": 26},
-            {"label": "27/11", "count": 1580, "flagged": 13},
-            {"label": "28/11", "count": 3890, "flagged": 29},
-            {"label": "29/11", "count": 1460, "flagged": 11},
-            {"label": "30/11", "count": 5240, "flagged": 41},
-            {"label": "01/12", "count": max(1950, n), "flagged": len(alerts), "is_current": True},
-        ]
+        # --- 100% REAL Time-Series Chart Computed Directly from the Uploaded CSV ---
+        day_total: dict[str, int] = defaultdict(int)
+        day_flagged: dict[str, int] = defaultdict(int)
+        for i, r in enumerate(raw_rows):
+            dt_obj = datetime.fromtimestamp(r["ts"], tz=timezone.utc)
+            d_key = dt_obj.strftime("%Y-%m-%d")
+            day_total[d_key] += 1
+            if flagged_mask[i]:
+                day_flagged[d_key] += 1
+
+        sorted_days = sorted(day_total.keys())
+        if len(sorted_days) >= 2:
+            chart_title = "Cảnh báo & giao dịch theo ngày (từ file CSV)"
+            chart_granularity = "day"
+            chart_series = []
+            max_flag = max((day_flagged[d] for d in sorted_days), default=0)
+            for d_key in sorted_days:
+                dt_obj = datetime.strptime(d_key, "%Y-%m-%d")
+                fl = day_flagged[d_key]
+                chart_series.append({
+                    "label": dt_obj.strftime("%d/%m"),
+                    "full_date": d_key,
+                    "count": day_total[d_key],
+                    "flagged": fl,
+                    "value": fl if max_flag > 0 else day_total[d_key],
+                    "is_peak": max_flag > 0 and fl == max_flag,
+                })
+        else:
+            chart_title = "Cảnh báo & giao dịch theo giờ trong ngày (00h–23h)"
+            chart_granularity = "hour"
+            hr_total = [0] * 24
+            hr_flagged = [0] * 24
+            for i, r in enumerate(raw_rows):
+                hr = datetime.fromtimestamp(r["ts"], tz=timezone.utc).hour
+                hr_total[hr] += 1
+                if flagged_mask[i]:
+                    hr_flagged[hr] += 1
+            max_flag = max(hr_flagged)
+            chart_series = [
+                {
+                    "label": f"{h:02d}h",
+                    "full_date": f"{h:02d}:00–{h:02d}:59",
+                    "count": hr_total[h],
+                    "flagged": hr_flagged[h],
+                    "value": hr_flagged[h] if max_flag > 0 else hr_total[h],
+                    "is_peak": max_flag > 0 and hr_flagged[h] == max_flag,
+                }
+                for h in range(24)
+            ]
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
         f1_total = int((seed_f1 | exp_f1).sum())
@@ -739,8 +763,111 @@ class BatchEODEngine:
         total_risk_vnd = sum(a["amount_vnd"] for a in alerts)
         sub_400m_cnt = sum(1 for a in alerts if a["amount_vnd"] < 400_000_000)
 
+        # --- 100% REAL Dynamic Next-Action Recommendations Computed from Scan Results ---
+        def _fmt_vnd_short(v: float) -> str:
+            if v >= 1_000_000_000:
+                return f"{v / 1_000_000_000:.2f} tỷ VNĐ".replace(".", ",")
+            if v >= 1_000_000:
+                return f"{v / 1_000_000:.1f} triệu VNĐ".replace(".", ",")
+            return f"{int(v):,} VNĐ".replace(",", ".")
+
+        recommendations: list[dict[str, Any]] = []
+        if rings:
+            r0 = rings[0]
+            recommendations.append({
+                "id": "freeze_top_ring",
+                "action": "freeze",
+                "target": r0["ring_id"],
+                "icon": "imgContainer21.svg",
+                "highlighted": True,
+                "title": f"Khoanh vùng {r0['ring_id']}",
+                "desc": (
+                    f"Tạm khóa luồng chuyển của {r0['account_count']} tài khoản thuộc cụm "
+                    f"{r0['ring_id']} ({r0['tx_count']} GD · {_fmt_vnd_short(r0['total_vnd'])})."
+                ),
+            })
+            if int(exp_mask.sum()) > 0:
+                recommendations.append({
+                    "id": "inspect_v2",
+                    "action": "filter_alerts",
+                    "target": "Graph 2-Pass V2",
+                    "icon": "imgContainer22.svg",
+                    "highlighted": False,
+                    "title": f"Soi +{int(exp_mask.sum())} nhánh Graph 2-Pass",
+                    "desc": (
+                        f"Xem riêng {int(exp_mask.sum())} giao dịch ngụy trang được Vòng 2 mở rộng "
+                        f"quanh các tài khoản dính chàm trong lô {filename}."
+                    ),
+                })
+            elif sub_400m_cnt > 0:
+                recommendations.append({
+                    "id": "inspect_sub400",
+                    "action": "filter_alerts",
+                    "target": "SUB400",
+                    "icon": "imgContainer22.svg",
+                    "highlighted": False,
+                    "title": f"Rà soát {sub_400m_cnt} ca dưới 400M",
+                    "desc": (
+                        f"Kiểm tra {sub_400m_cnt} giao dịch nghi vấn chia nhỏ dưới ngưỡng "
+                        f"400 triệu VNĐ trong lô {filename}."
+                    ),
+                })
+            else:
+                recommendations.append({
+                    "id": "inspect_all_alerts",
+                    "action": "filter_alerts",
+                    "target": "ALL",
+                    "icon": "imgContainer22.svg",
+                    "highlighted": False,
+                    "title": f"Rà soát {len(alerts)} giao dịch gắn cờ",
+                    "desc": f"Mở danh sách chi tiết {len(alerts)} giao dịch vượt ngưỡng rủi ro trong lô {filename}.",
+                })
+            recommendations.append({
+                "id": "create_str",
+                "action": "str",
+                "target": r0["ring_id"],
+                "icon": "imgContainer23.svg",
+                "highlighted": False,
+                "title": f"Khởi tạo STR cho {r0['ring_id']}",
+                "desc": (
+                    f"Đóng gói {r0['tx_count']} giao dịch ({r0['account_count']} tài khoản) thành "
+                    f"hồ sơ báo cáo đáng ngờ nộp Cục Phòng chống rửa tiền."
+                ),
+            })
+        else:
+            recommendations = [
+                {
+                    "id": "clean_batch",
+                    "action": "jump_flow",
+                    "target": "flow",
+                    "icon": "imgContainer22.svg",
+                    "highlighted": False,
+                    "title": "Lô giao dịch an toàn (0 cảnh báo)",
+                    "desc": f"Toàn bộ {n:,} giao dịch trong {filename} đều nằm dưới ngưỡng rủi ro.".replace(",", "."),
+                },
+                {
+                    "id": "inspect_top_scores",
+                    "action": "jump_flow",
+                    "target": "flow",
+                    "icon": "imgContainer21.svg",
+                    "highlighted": False,
+                    "title": "Xem Top giao dịch điểm cao nhất",
+                    "desc": "Kiểm tra thủ công các giao dịch có xác suất cao nhất dù chưa vượt ngưỡng.",
+                },
+                {
+                    "id": "upload_another",
+                    "action": "upload",
+                    "target": "",
+                    "icon": "imgContainer19.svg",
+                    "highlighted": False,
+                    "title": "Nạp tệp Log Cuối Ngày khác",
+                    "desc": "Chọn một tệp .csv khác để tiếp tục đối soát qua Batch EOD Pipeline.",
+                },
+            ]
+
         return {
             "batch_id": f"EOD_{datetime.now().strftime('%m%d_%H%M')}",
+            "scanned_at": datetime.now().strftime("%H:%M:%S"),
             "filename": filename,
             "mode": active_mode,
             "latency_ms": elapsed_ms,
@@ -759,7 +886,11 @@ class BatchEODEngine:
                 "f2_mode_flagged": f2_total,
             },
             "model_info": self.get_model_summary(),
-            "chart_series": historical_bars,
+            "chart_title": chart_title,
+            "chart_granularity": chart_granularity,
+            "chart_metric": "flagged" if any(b["flagged"] > 0 for b in chart_series) else "total",
+            "chart_series": chart_series,
+            "recommendations": recommendations,
             "rings": rings[:25],
             "alerts": alerts[:250],
             "transactions_preview": [
