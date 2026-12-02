@@ -391,11 +391,17 @@
     renderRingList();
 
     document.getElementById("graph-active-title").textContent =
-      `${ring.ring_id} · ${ring.topology} (${ring.account_count} TK · ${fmtVndShort(ring.total_vnd)})`;
+      `${ring.ring_id} · ${ring.topology} (${ring.account_count} TK · ${ring.tx_count} GD · ${fmtVndShort(ring.total_vnd)})`;
 
     if (!state.cy) {
       state.cy = window.MuleFlowGraph.create(document.getElementById("cy-graph"), {
         onSelectOverview: (r) => renderRingOverview(r),
+        onToggleContext: (expanded, r, nodeCnt, edgeCnt) => {
+          if (!r) return;
+          const suffix = expanded ? " · gồm sao kê +1 hop" : "";
+          document.getElementById("graph-active-title").textContent =
+            `${r.ring_id} · ${r.topology} (${nodeCnt} TK · ${edgeCnt} GD${suffix} · ${fmtVndShort(r.total_vnd)})`;
+        },
         onSelectNode: (d, r) => {
           const note = d.is_context
             ? `Tài khoản này xuất hiện trong sao kê lịch sử (+1 hop) nối trực tiếp với tâm ổ ${esc(r.ring_id)} nhưng điểm AI dưới ngưỡng tự động — hiển thị để điều tra viên đối chiếu.`
@@ -447,58 +453,6 @@
       renderAll();
       showToast(`Đã khoanh vùng tạm khóa luồng chuyển nhanh cụm ${ringId}!`);
     }
-  }
-
-  async function openMemgraphDialog() {
-    const dlg = document.getElementById("memgraph-dialog");
-    const body = document.getElementById("mg-dialog-body");
-    body.innerHTML = "<p>Đang kiểm tra kết nối Memgraph &amp; tạo truy vấn Cypher...</p>";
-    dlg.showModal();
-    const rid = state.activeRingId || state.data?.rings?.[0]?.ring_id || "";
-    const resp = await fetch(`/api/memgraph/cypher?ring_id=${encodeURIComponent(rid)}`);
-    const pack = await resp.json();
-    state.lastCypherImport = pack.import_script || "";
-    const st = pack.status || {};
-    const pill = st.connected
-      ? '<span class="status-pill mint"><span class="dot"></span><span>Memgraph Bolt :7687 Đang chạy</span></span>'
-      : '<span class="status-pill warning"><span class="dot"></span><span>Memgraph chưa khởi chạy</span></span>';
-
-    body.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <strong>Trạng thái cơ sở dữ liệu đồ thị</strong>
-        ${pill}
-      </div>
-      ${
-        st.connected
-          ? `<p style="margin:0 0 12px;color:var(--on-surface-variant);">Đã sẵn sàng đồng bộ trực tiếp qua <code>${esc(st.bolt_uri)}</code> và mở giao diện trực quan tại <strong>Memgraph Lab (${esc(st.lab_url)})</strong>.</p>`
-          : `<div style="background:var(--surface);border:1px solid var(--neutral-90);border-radius:8px;padding:10px 12px;margin-bottom:12px;">
-               <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Khởi chạy Memgraph + Memgraph Lab bằng 1 lệnh Docker:</div>
-               <div class="cypher-block" style="margin:4px 0 0;">${esc(st.start_command || "docker compose -f docker-compose.memgraph.yml up -d")}</div>
-             </div>`
-      }
-      <div class="section-title" style="margin-bottom:6px;">Truy vấn Cypher điều tra AML cho cụm ${esc(pack.ring_id)}</div>
-      ${(pack.queries || [])
-        .map(
-          (q, idx) => `
-          <div class="cypher-head">
-            <span>${esc(q.title)}</span>
-            <button type="button" class="chip-btn" data-copy-q="${idx}">Copy Cypher</button>
-          </div>
-          <pre class="cypher-block">${esc(q.cypher)}</pre>
-        `
-        )
-        .join("")}
-    `;
-    body.querySelectorAll("[data-copy-q]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const q = pack.queries[Number(btn.dataset.copyQ)];
-        if (!q) return;
-        try {
-          await navigator.clipboard.writeText(q.cypher);
-          showToast(`Đã copy: ${q.title}`);
-        } catch (_) {}
-      });
-    });
   }
 
   function openStrDialog(ringId) {
@@ -643,36 +597,6 @@
 
     document.getElementById("btn-graph-relayout").addEventListener("click", () => {
       if (state.cy) state.cy.relayout();
-    });
-    document.getElementById("btn-memgraph-sync").addEventListener("click", async () => {
-      showToast("Đang đồng bộ đồ thị sang Memgraph (bolt://127.0.0.1:7687)...");
-      const resp = await fetch("/api/memgraph/sync", { method: "POST" });
-      const json = await resp.json();
-      if (json.ok) {
-        if (json.activity_log && state.data) {
-          state.data.activity_log = json.activity_log;
-          renderActivityFeed(json.activity_log);
-        }
-        showToast(`Đã đẩy ${json.synced_nodes} tài khoản & ${json.synced_edges} giao dịch vào Memgraph Lab!`);
-      } else {
-        showToast(json.error || "Chưa kết nối được Memgraph.");
-        openMemgraphDialog();
-      }
-    });
-    document.getElementById("btn-memgraph-lab").addEventListener("click", () => {
-      openMemgraphDialog();
-    });
-    document.getElementById("mg-dialog-close").addEventListener("click", () => {
-      document.getElementById("memgraph-dialog").close();
-    });
-    document.getElementById("mg-copy-import").addEventListener("click", async () => {
-      if (!state.lastCypherImport) return;
-      try {
-        await navigator.clipboard.writeText(state.lastCypherImport);
-        showToast("Đã copy toàn bộ Script Cypher vào clipboard!");
-      } catch (_) {
-        showToast("Không thể truy cập clipboard tự động.");
-      }
     });
     document.getElementById("btn-graph-freeze").addEventListener("click", () => {
       freezeRing(state.activeRingId);

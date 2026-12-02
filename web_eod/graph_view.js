@@ -32,11 +32,12 @@ window.MuleFlowGraph = (() => {
       .replaceAll('"', "&quot;");
 
   class AntVG6FlowInstance {
-    constructor(container, { onSelectNode, onSelectEdge, onSelectOverview }) {
+    constructor(container, { onSelectNode, onSelectEdge, onSelectOverview, onToggleContext }) {
       this.container = container;
       this.onSelectNode = onSelectNode;
       this.onSelectEdge = onSelectEdge;
       this.onSelectOverview = onSelectOverview;
+      this.onToggleContext = onToggleContext;
 
       this.ring = null;
       this.layoutMode = "antv-dagre"; // "antv-dagre" | "concentric" | "d3-force"
@@ -136,6 +137,7 @@ window.MuleFlowGraph = (() => {
         this.visibleEdgeCount = this._getActiveEdges().length;
         this._updateContextBtn();
         this._updatePlaybackUI();
+        this.onToggleContext?.(this.showContext, this.ring, this._getActiveNodes().length, this._getActiveEdges().length);
         this._rebuildGraph();
       });
 
