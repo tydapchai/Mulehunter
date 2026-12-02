@@ -504,14 +504,15 @@
   function openStrDialog(ringId) {
     const ring = (state.data?.rings || []).find((r) => r.ring_id === ringId) || state.data?.rings?.[0];
     state.pendingStrRingId = ring?.ring_id || "";
+    const modelLabel = state.data?.model_info?.engine_badge || "XGBoost (60 đặc trưng) · Truy vết 2 vòng";
     const body = document.getElementById("str-dialog-body");
     body.innerHTML = ring
       ? `
         <p style="margin-top:0;">Hệ thống sẽ tổng hợp chứng từ cho cụm <strong>${esc(ring.ring_id)} (${esc(ring.topology)})</strong> theo định dạng chuẩn Cục Phòng chống rửa tiền / SIMO:</p>
         <div class="model-kv-list" style="background:var(--surface);border:1px solid var(--neutral-90);border-radius:8px;padding:12px;">
           <div class="model-kv"><span class="k">Lô đối soát</span><span class="v">${esc(state.data.batch_id)}</span></div>
-          <div class="model-kv"><span class="k">Mô hình</span><span class="v teal">Ensemble 55% XGB + 45% CB · Graph 2-Pass</span></div>
-          <div class="model-kv"><span class="k">Số tài khoản / Giao dịch</span><span class="v">${ring.account_count} TK / ${ring.tx_count} GD</span></div>
+          <div class="model-kv"><span class="k">Mô hình đang chạy</span><span class="v teal">${esc(modelLabel)}</span></div>
+          <div class="model-kv"><span class="k">Số tài khoản / Giao dịch</span><span class="v">${ring.account_count} TK / ${ring.tx_count} GD${ring.context_tx_count ? ` (+${ring.context_tx_count} sao kê)` : ""}</span></div>
           <div class="model-kv"><span class="k">Tổng giá trị nghi vấn</span><span class="v" style="color:var(--danger)">${esc(fmtVndShort(ring.total_vnd))}</span></div>
           <div class="model-kv"><span class="k">Độ tin cậy đỉnh</span><span class="v">${ring.max_risk.toFixed(4)}</span></div>
         </div>
@@ -687,24 +688,51 @@
     });
 
     const dlg = document.getElementById("str-dialog");
+    const strConfirmBtn = document.getElementById("str-dialog-confirm");
     document.getElementById("str-dialog-close").addEventListener("click", () => dlg.close());
     document.getElementById("str-dialog-cancel").addEventListener("click", () => dlg.close());
-    document.getElementById("str-dialog-confirm").addEventListener("click", async () => {
+    strConfirmBtn.addEventListener("click", async () => {
       const rid = state.pendingStrRingId;
-      const resp = await fetch("/api/action", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ring_id: rid || "BATCH", action: "str" }),
-      });
-      const json = await resp.json();
-      if (json.ok && state.data) {
-        state.data.str_reports = json.str_reports;
-        state.data.activity_log = json.activity_log;
-        renderAll();
+      const origLabel = strConfirmBtn.textContent;
+      strConfirmBtn.disabled = true;
+      strConfirmBtn.textContent = "Đang xuất hồ sơ...";
+      try {
+        const resp = await fetch("/api/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ring_id: rid || "BATCH", action: "str" }),
+        });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json.ok && state.data) {
+            state.data.str_reports = json.str_reports;
+            state.data.activity_log = json.activity_log;
+            renderAll();
+          }
+        }
+
+        // Reliable Blob download (works even after async fetch without losing user gesture)
+        const expResp = await fetch(`/api/str-export?ring_id=${encodeURIComponent(rid)}&mode=F1`);
+        if (!expResp.ok) throw new Error(`HTTP ${expResp.status}`);
+        const blob = await expResp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const cleanName = (rid || state.data?.batch_id || "STR_REPORT").replace(/[^a-zA-Z0-9_-]/g, "");
+        a.href = url;
+        a.download = `STR_${cleanName}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+        dlg.close();
+        showToast(`Đã tạo và tải xuống hồ sơ STR_${cleanName}.json!`);
+      } catch (err) {
+        showToast("Không thể kết nối máy chủ để xuất STR — hãy thử tải lại trang (Ctrl + F5).");
+      } finally {
+        strConfirmBtn.disabled = false;
+        strConfirmBtn.textContent = origLabel;
       }
-      window.location.href = `/api/str-export?ring_id=${encodeURIComponent(rid)}&mode=F1`;
-      dlg.close();
-      showToast(`Đã tạo và tải xuống hồ sơ STR cho ${rid || "lô hiện tại"}!`);
     });
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       const outside = (e, d) => {
