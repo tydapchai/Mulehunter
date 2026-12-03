@@ -238,6 +238,24 @@
     .notes-drawer.show { display: block; }
     .notes-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mint); font-weight: 700; margin-bottom: 5px; }
 
+    /* Export-frame mode (?export=1) renders full-bleed 1920x1080 with zero chrome */
+    body.export-mode { background: var(--bg); }
+    body.export-mode .controls, body.export-mode .notes-drawer { display: none !important; }
+    body.export-mode .stage-wrap { padding: 0; width: 100vw; height: 100vh; }
+    body.export-mode .deck { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
+    body.export-mode .slide { padding: 62px 78px 48px; }
+    body.export-mode .slide-title { font-size: 46px; }
+    body.export-mode .slide-sub { font-size: 21px; }
+    body.export-mode .kicker { font-size: 15px; }
+    body.export-mode .card h3 { font-size: 22px; }
+    body.export-mode .card p { font-size: 18px; }
+    body.export-mode .stat-num { font-size: 52px; }
+    body.export-mode table.bench { font-size: 18px; }
+    body.export-mode table.bench th, body.export-mode table.bench td { padding: 14px 16px; }
+    body.export-mode .step-list li { font-size: 18px; padding: 16px 20px; }
+    body.export-mode .footer { font-size: 15px; }
+    body.export-mode .img-frame img { max-height: 610px; }
+
     /* Print to 16:9 PDF */
     @media print {
       @page { size: 1280px 720px landscape; margin: 0; }
@@ -775,7 +793,12 @@
         else if (e.key.toLowerCase() === "f") { document.getElementById("btn-fs").click(); }
       });
 
-      show(0);
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("export") === "1") {
+        document.body.classList.add("export-mode");
+      }
+      const startSlide = Math.max(1, Number(params.get("slide") || 1)) - 1;
+      show(startSlide);
     })();
   </script>
 </body>
